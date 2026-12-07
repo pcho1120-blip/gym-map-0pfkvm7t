@@ -13,7 +13,7 @@
   h1 { font-size: 16px; margin: 0; white-space: nowrap; }
   @media (max-width: 600px) { h1 { display: none; } }
   select { font-size: 16px; padding: 0 8px; min-height: 44px; border: 1px solid #999; border-radius: 6px; background: #fff; max-width: 40vw; }
-  #count { font-size: 14px; white-space: nowrap; margin-right: auto; font-variant-numeric: tabular-nums; }
+  #count { font-size: 13px; line-height: 1.25; margin-right: auto; font-variant-numeric: tabular-nums; }
   #crmBtn.on { border-color: #111; font-weight: 600; }
   #crmBtn.err { border-color: #c00; color: #c00; }
   #wrap { flex: 1; position: relative; }
@@ -181,28 +181,39 @@ map.on('locationerror', e => {
 });
 const pyeong = a => a ? Math.round(a / 3.3058) + '평' : '면적 미등록';
 
-let shown = [];  // 지금 필터로 지도에 찍힌 헬스장
+let shown = [];  // 지금 필터에 맞는 헬스장 (좌표 있는 곳)
+// 멀리서 볼 때(구 하나보다 넓게)는 점이 겹쳐 뭉개지므로 A·B만, 작게 찍는다
+const FAR_ZOOM = 13, FAR_GRADES = ['A', 'B', 'B추정'];
+const isFar = () => map.getZoom() < FAR_ZOOM;
+let drawnFar = null;
 function show(gu, fit = true) {
   layer.clearLayers();
   const on = [...box.querySelectorAll('input:checked')].map(i => i.value);
   const bonus = document.getElementById('bonus').checked;
   const list = gyms.filter(g => (!gu || g.gu === gu) && on.includes(g.grade) && (!bonus || g.h24 || g.new));
   shown = list.filter(g => g.lat);
-  shown.forEach(g => g.m = L.circleMarker([g.lat, g.lng], g.crm
-      ? { radius: 7, color: '#111', weight: 3, fillColor: COLORS[g.grade], fillOpacity: 0.9 }
-      : { radius: 5, color: COLORS[g.grade], weight: 1, fillOpacity: 0.8 })
+  drawnFar = null;  // 아래 화면 이동 중에는 zoomend가 다시 그리지 않게
+  if (fit && shown.length) map.fitBounds(shown.map(g => [g.lat, g.lng]), { padding: [20, 20], animate: false });
+  const far = drawnFar = isFar();
+  const drawn = far ? shown.filter(g => FAR_GRADES.includes(g.grade)) : shown;
+  drawn.forEach(g => g.m = L.circleMarker([g.lat, g.lng], g.crm
+      ? { radius: far ? 5 : 7, color: '#111', weight: far ? 2 : 3, fillColor: COLORS[g.grade], fillOpacity: 0.9 }
+      : { radius: far ? 3 : 5, color: COLORS[g.grade], weight: 1, fillOpacity: 0.8 })
     .bindPopup(() => `<b>${esc(g.name)}</b> · ${esc(g.grade)}등급${g.h24 ? ' · 24시' : ''}${g.new ? ' · 신규' : ''}<br>${esc(g.addr)}<br>${pyeong(g.area)} · 인허가 ${esc(g.since)}` +
       (g.crm ? `<br><b>CRM</b> ${esc(g.crm.name)} · ${esc(g.crm.stage || '-')}${g.crm.last ? ' · ' + esc(g.crm.last) : ''}${g.crm.visited ? ' · 최근 방문 ' + esc(g.crm.visited) : ''}` : '') +
       `<div class="pbtns"><button type="button" class="btn primary" data-walk="${esc(g.uid)}">도보 길찾기</button>` +
       (g.tel ? `<button type="button" class="btn" data-tel="${esc(g.uid)}">전화</button>` : '<span class="nophone">번호 없음</span>') +
       `<button type="button" class="btn logbtn" data-id="${esc(g.uid)}">방문 기록</button></div>`)
     .addTo(layer));
-  $('count').textContent = `${list.length.toLocaleString()}곳`;
+  const hidden = shown.length - drawn.length;
+  $('count').textContent = !on.length ? '필터에서 등급을 켜 주세요' : !list.length ? '조건에 맞는 곳 없음'
+    : `${list.length.toLocaleString()}곳` + (hidden ? ` · 확대하면 ${hidden.toLocaleString()}곳 더` : '');
   $('count').title = shown.length < list.length ? `좌표 없음 ${list.length - shown.length}곳은 지도에서 빠짐` : '';
   $('filterBtn').textContent = `필터 ${on.length}${bonus ? '+가점' : ''}`;
-  if (fit && shown.length) map.fitBounds(shown.map(g => [g.lat, g.lng]), { padding: [20, 20] });
   updateNear();
 }
+// 멀리/가까이 경계를 넘을 때만 다시 그린다
+map.on('zoomend', () => { if (drawnFar !== null && isFar() !== drawnFar) show(sel.value, false); });
 
 // 가까운 미방문: CRM에 없는 곳 + CRM에 있지만 방문 기록 없는 곳(거절 제외), 지금 필터 기준
 function updateNear() {
@@ -354,7 +365,8 @@ document.addEventListener('click', e => {
   if (b?.dataset.walk) naverWalk(g);
   if (b?.dataset.go) {
     toggleNear(false);
-    map.setView([g.lat, g.lng], Math.max(map.getZoom(), 17));
+    // 애니메이션 없이 옮겨야 다시 그린 점(g.m)에 바로 팝업을 열 수 있다
+    map.setView([g.lat, g.lng], Math.max(map.getZoom(), 17), { animate: false });
     g.m.openPopup();
   }
   if (e.target.matches('[data-close]')) e.target.closest('dialog').close();
@@ -399,7 +411,7 @@ $('logForm').addEventListener('submit', async e => {
              next: $('fNext').value, nextDate: $('fNextDate').value, reason: $('fReason').value, writer: store.get('crmWriter') } });
     msg.textContent = `저장했습니다 (컨택 로그 ${r.row}행${r.added ? ", '지도 발굴' 탭에 새로 추가" : ''}).`;
     await loadCrm();
-    setTimeout(() => $('logDlg').close(), 1200);
+    setTimeout(() => $('logDlg').close(), 3500);
   } catch (err) {
     msg.className = 'msg err'; msg.textContent = '저장 실패: ' + err.message;
   } finally {
