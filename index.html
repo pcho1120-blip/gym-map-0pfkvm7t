@@ -238,8 +238,8 @@ function openLog(g) {
   current = g;
   $('logTitle').textContent = '기록: ' + g.name;
   $('fName').value = g.crm ? g.crm.name : g.name;
-  $('matchHint').textContent = g.crm ? `CRM '${g.crm.tab}' 탭의 헬스장과 연결됨` : 'CRM에서 같은 헬스장을 못 찾았습니다. 목록에서 고르거나, 새로 추가하세요.';
-  $('fAdd').checked = !g.crm;
+  $('matchHint').textContent = g.crm ? `CRM '${g.crm.tab}' 탭의 헬스장과 연결됨` : 'CRM에서 같은 헬스장을 못 찾았습니다. 이미 CRM에 있다면 목록에서 정확한 이름을 고르고, 처음이면 아래 "새로 추가"를 체크하세요.';
+  $('fAdd').checked = false;
   $('fDate').value = today();
   opts($('fType'), crm.lists.types); $('fType').value = '방문';
   opts($('fChannel'), crm.lists.channels, '선택 안 함');
@@ -273,6 +273,13 @@ $('setupForm').addEventListener('submit', async e => {
 $('logForm').addEventListener('submit', async e => {
   e.preventDefault();
   const g = current, msg = $('logMsg');
+  const inCrm = crm.gyms.some(c => c.name === $('fName').value.trim());
+  if (!inCrm && !$('fAdd').checked) {
+    msg.className = 'msg err';
+    msg.textContent = 'CRM에 없는 이름입니다. 목록에서 정확한 이름을 고르거나 "새로 추가"를 체크하세요.';
+    return;
+  }
+  if (inCrm) $('fAdd').checked = false;
   $('logSave').disabled = true; msg.className = 'msg'; msg.textContent = '저장 중…';
   try {
     const r = await callCrm({ action: 'log', crmName: $('fName').value.trim(), addNew: $('fAdd').checked,
