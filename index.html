@@ -31,6 +31,7 @@
   .locbtn { background: #fff; border: 2px solid rgba(0,0,0,.2); border-radius: 6px; padding: 0 12px; min-height: 44px; font-size: 15px; cursor: pointer; }
   .pbtns { display: flex; gap: 6px; margin-top: 8px; }
   .pbtns > * { flex: 1; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: inherit; min-height: 44px; padding: 0 8px; box-sizing: border-box; font-size: 14px; }
+  #toast { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 1002; max-width: 90%; background: #1f1f1f; color: #fff; font-size: 15px; padding: 12px 16px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,.3); }
   .nophone { color: #555; font-size: 13px; border: 1px dashed #bbb; border-radius: 6px; }
   #near { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1000; max-width: 480px; margin: 0 auto; background: #fff; border-radius: 12px 12px 0 0; box-shadow: 0 -2px 12px rgba(0,0,0,.2); }
   #nearToggle { width: 100%; min-height: 48px; border: 0; background: none; font-size: 15px; font-weight: 600; cursor: pointer; }
@@ -75,6 +76,7 @@
     <button type="button" id="nearToggle" aria-expanded="false" aria-controls="nearList"></button>
     <ol id="nearList" hidden></ol>
   </section>
+  <div id="toast" role="status" hidden></div>
 </main>
 
 <dialog id="setupDlg">
@@ -374,6 +376,11 @@ document.addEventListener('click', e => {
 $('fType').addEventListener('change', setType);
 ['fResult', 'fContent'].forEach(id => $(id).addEventListener('input', suggestNext));
 $('fNext').addEventListener('input', () => { nextTouched = true; $('nextHint').textContent = ''; });
+let toastTimer;
+function toast(text) {
+  $('toast').textContent = text; $('toast').hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 2500);
+}
 function openSetup(msg) {
   $('sUrl').value = store.get('crmUrl'); $('sKey').value = store.get('crmKey'); $('sWriter').value = store.get('crmWriter');
   $('setupMsg').textContent = msg || $('crmStatus').textContent;
@@ -409,9 +416,10 @@ $('logForm').addEventListener('submit', async e => {
       log: { date: $('fDate').value, type: $('fType').value, channel: $('fType').value === '연락' ? $('fChannel').value : '',
              result: $('fResult').value, stage: $('fStage').value, person: $('fPerson').value, content: $('fContent').value,
              next: $('fNext').value, nextDate: $('fNextDate').value, reason: $('fReason').value, writer: store.get('crmWriter') } });
-    msg.textContent = `저장했습니다 (컨택 로그 ${r.row}행${r.added ? ", '지도 발굴' 탭에 새로 추가" : ''}).`;
+    // 창은 바로 닫고, 저장됐다는 알림만 잠깐 띄운다
+    $('logDlg').close();
+    toast(`저장했습니다 (컨택 로그 ${r.row}행${r.added ? ", '지도 발굴' 탭에 새로 추가" : ''})`);
     await loadCrm();
-    setTimeout(() => $('logDlg').close(), 3500);
   } catch (err) {
     msg.className = 'msg err'; msg.textContent = '저장 실패: ' + err.message;
   } finally {
