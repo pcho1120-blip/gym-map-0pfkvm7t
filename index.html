@@ -304,13 +304,13 @@ function setType() {
   suggestNext();
 }
 
-// 다음 할 일·다음 연락일 자동 채우기: 결과로 기본값과 날짜를 정하고, 내용에 있는 말로 더 구체화한다.
-// 직접 고치면 그 뒤로는 덮어쓰지 않는다. 결과 이름은 CRM '설정' 탭 목록 기준.
-const NEXT_BY_RESULT = {  // 결과: [다음 할 일, 며칠 뒤]
-  '면담': ['면담 후속 연락 (반응 확인)', 3], '자료전달': ['전달한 자료 검토 여부 확인', 3],
-  '프론트부재': ['담당자 있는 시간에 재방문', 2], '재방문약속': ['약속한 날 재방문', 7], '재방문예정': ['재방문', 7],
-  '휴무·공사': ['영업 재개 확인 후 재방문', 14], '통화(담당자)': ['통화 후속 연락', 3], '통화(직원)': ['담당자 연결 다시 시도', 2],
-  '부재·미응답': ['다시 연락', 2], '문자·메일 발송': ['회신 확인', 3], '회신 받음': ['회신 내용 보고 미팅 제안', 2], '거절': ['', 0],
+// 다음 할 일 자동 채우기: 결과로 기본 문구를 정하고, 내용에 있는 말로 더 구체화한다.
+// 직접 고치면 그 뒤로는 덮어쓰지 않는다. 결과 이름은 CRM '설정' 탭 목록 기준. 다음 연락일은 채우지 않는다.
+const NEXT_BY_RESULT = {
+  '면담': '면담 후속 연락 (반응 확인)', '자료전달': '전달한 자료 검토 여부 확인',
+  '프론트부재': '담당자 있는 시간에 재방문', '재방문약속': '약속한 날 재방문', '재방문예정': '재방문',
+  '휴무·공사': '영업 재개 확인 후 재방문', '통화(담당자)': '통화 후속 연락', '통화(직원)': '담당자 연결 다시 시도',
+  '부재·미응답': '다시 연락', '문자·메일 발송': '회신 확인', '회신 받음': '회신 내용 보고 미팅 제안', '거절': '',
 };
 const NEXT_BY_WORD = [  // 앞에 있는 것이 먼저
   [/대표|사장|원장|본사|결정/, '결정권자(대표·본사) 검토 결과 확인'], [/시음|샘플|맛보/, '시음 일정 잡기'],
@@ -320,13 +320,10 @@ const NEXT_BY_WORD = [  // 앞에 있는 것이 먼저
 let nextTouched = false;
 function suggestNext() {
   if (nextTouched || !$('fResult').value) return;
-  const [base, days] = NEXT_BY_RESULT[$('fResult').value] || ['후속 연락', 3];
+  const base = NEXT_BY_RESULT[$('fResult').value] ?? '후속 연락';
   const word = base && NEXT_BY_WORD.find(([re]) => re.test($('fContent').value));
   $('fNext').value = word ? word[1] : base;
-  const d = new Date(($('fDate').value || today()) + 'T00:00');
-  d.setDate(d.getDate() + days);
-  $('fNextDate').value = base ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '';
-  $('nextHint').textContent = base ? '다음 할 일·연락일은 결과와 내용을 보고 자동으로 채웠습니다. 고쳐도 됩니다.' : '';
+  $('nextHint').textContent = base ? '다음 할 일은 결과와 내용을 보고 자동으로 채웠습니다. 고쳐도 됩니다.' : '';
 }
 
 function openLog(g) {
@@ -363,8 +360,8 @@ document.addEventListener('click', e => {
   if (e.target.matches('[data-close]')) e.target.closest('dialog').close();
 });
 $('fType').addEventListener('change', setType);
-['fResult', 'fContent', 'fDate'].forEach(id => $(id).addEventListener('input', suggestNext));
-['fNext', 'fNextDate'].forEach(id => $(id).addEventListener('input', () => { nextTouched = true; $('nextHint').textContent = ''; }));
+['fResult', 'fContent'].forEach(id => $(id).addEventListener('input', suggestNext));
+$('fNext').addEventListener('input', () => { nextTouched = true; $('nextHint').textContent = ''; });
 function openSetup(msg) {
   $('sUrl').value = store.get('crmUrl'); $('sKey').value = store.get('crmKey'); $('sWriter').value = store.get('crmWriter');
   $('setupMsg').textContent = msg || $('crmStatus').textContent;
