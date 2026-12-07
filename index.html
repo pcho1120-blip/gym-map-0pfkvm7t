@@ -73,6 +73,11 @@
   .stop.done .no { background: #b0b3ba; }
   .stop.end { padding-left: 48px; }
   .stop.end .no { background: var(--fg); border-radius: 6px; }
+  .pick { min-height: 48px; padding: 4px 0; border: 0; background: none; font-family: inherit; color: inherit; text-align: left; cursor: pointer; }
+  .pick .more { font-size: 13px; font-weight: 500; color: var(--brand); margin-left: 4px; }
+  .stpick { padding: 4px 16px 12px; }
+  .stpick .chips { flex-wrap: wrap; margin-bottom: 8px; }
+  #stSearch { width: 100%; box-sizing: border-box; font-family: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid #dcdee3; border-radius: 8px; }
   #route .acts { padding: 10px 16px 12px; box-sizing: border-box; }
   .auto { padding: 4px 16px 12px; }
   .auto .btn { width: 100%; border-color: var(--brand); color: var(--brand); }
@@ -118,6 +123,7 @@
   <section id="sheet" aria-label="헬스장 정보">
     <div id="selCard" hidden></div>
     <div id="route" hidden></div>
+    <datalist id="stList"></datalist>
     <button type="button" id="nearToggle" aria-expanded="false" aria-controls="nearList"></button>
     <ol id="nearList" hidden></ol>
   </section>
@@ -341,12 +347,16 @@ const STATIONS = [["수서",37.48707,127.10165,"수도권 광역급행철도·�
 const MAX_STOPS = 5;
 const byUid = new Map(gyms.map(g => [g.uid, g]));
 const ll = g => [g.lat, g.lng];
-const nearSt = g => STATIONS.map(s => [map.distance(ll(g), [s[1], s[2]]), s]).sort((a, b) => a[0] - b[0])[0];
+const nearSts = (g, n) => STATIONS.map(s => [map.distance(ll(g), [s[1], s[2]]), s]).sort((a, b) => a[0] - b[0]).slice(0, n);
+const nearSt = g => nearSts(g, 1)[0];
 const stName = s => s[0].replace(/\(.*\)/, '').replace(/(?<!역)$/, '역');
+const findSt = v => STATIONS.find(s => s[0] === v || stName(s) === v || stName(s) === v + '역');
 const perms = a => a.length < 2 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map(p => [x, ...p]));
 // 5곳이면 120가지 순서를 다 재 본다 (직선거리 기준)
 function bestOrder(stops, start) {
-  const end = new Map(stops.map(g => [g, nearSt(g)]));
+  // 도착역을 직접 골랐으면 그 역에서 끝나는 순서, 아니면 마지막 곳에서 가장 가까운 역
+  const fixed = route.end && findSt(route.end);
+  const end = new Map(stops.map(g => [g, fixed ? [map.distance(ll(g), [fixed[1], fixed[2]]), fixed] : nearSt(g)]));
   let best = null;
   for (const p of perms(stops)) {
     let d = (start ? map.distance(start, ll(p[0])) : 0) + end.get(p.at(-1))[0];
@@ -358,7 +368,7 @@ function bestOrder(stops, start) {
 let route = { order: [], done: [] };  // 저장해 둔 동선은 맨 아래에서 불러온다 (네이버 앱 갔다 와도 유지)
 const routeLayer = L.layerGroup().addTo(map);
 const pin = (text, bg) => L.divIcon({ className: '', iconSize: [24, 24], html: `<span class="pin" style="background:${bg}">${text}</span>` });
-let plan = null, routeOpen = true;
+let plan = null, routeOpen = true, stPick = false;
 // 들른 곳은 앞에 두고, 남은 곳만 지금 위치에서 다시 순서를 짠다
 function planRoute() {
   const left = route.order.filter(u => !route.done.includes(u)).map(u => byUid.get(u));
@@ -381,7 +391,11 @@ function renderRoute() {
     stops.map((g, i) => `<li class="stop${route.done.includes(g.uid) ? ' done' : ''}"><label><input type="checkbox" data-done="${esc(g.uid)}"${route.done.includes(g.uid) ? ' checked' : ''} aria-label="${esc(g.name)} 들렀음"><span class="no">${i + 1}</span>` +
       `<span class="body"><span class="t1" style="display:block">${esc(g.name)}</span><span class="t2" style="display:block">${esc(dong(g))} · ${esc(g.grade)}등급</span></span></label>` +
       `<button type="button" class="x" data-rm="${esc(g.uid)}" aria-label="${esc(g.name)} 동선에서 빼기">×</button></li>`).join('') +
-    (plan ? `<li class="stop end"><span class="no">역</span><span class="body"><span class="t1" style="display:block">${esc(stName(st[1]))} 도착</span><span class="t2" style="display:block">${esc(st[1][3])} · 마지막 곳에서 ${meters(st[0])}</span></span></li>` : '') +
+    (plan ? `<li class="stop end"><span class="no">역</span><button type="button" class="body pick" data-pickst aria-expanded="${stPick}"><span class="t1" style="display:block">${esc(stName(st[1]))} 도착 <span class="more">${route.end ? '직접 고름' : '자동'} · 바꾸기</span></span>` +
+      `<span class="t2" style="display:block">${esc(st[1][3])} · 마지막 곳에서 ${meters(st[0])}</span></button></li>` +
+      (stPick ? `<li class="stpick"><div class="chips"><button type="button" class="chip" data-st="" aria-pressed="${!route.end}">자동 (가장 가까운 역)</button>` +
+        nearSts(plan.order.at(-1), 6).map(([d, s]) => `<button type="button" class="chip" data-st="${esc(s[0])}" aria-pressed="${route.end === s[0]}">${esc(stName(s))} ${meters(d)}</button>`).join('') +
+        `</div><input id="stSearch" list="stList" placeholder="다른 역은 이름으로 찾기 (예: 선릉)" aria-label="도착역 이름"></li>` : '') : '') +
     `</ol><div class="acts"><button type="button" class="btn primary" data-route>네이버로 길찾기</button><button type="button" class="btn" data-clear>비우기</button></div>`;
 }
 function toggleStop(g) {
@@ -514,11 +528,14 @@ document.addEventListener('click', e => {
   if (b?.dataset.walk) naverWalk(g);
   const r = e.target.closest('[data-add], [data-rm], [data-auto], [data-route], [data-clear], [data-fold]');
   if (r?.matches('[data-fold]')) { routeOpen = !routeOpen; renderRoute(); }
+  if (e.target.closest('[data-pickst]')) { stPick = !stPick; renderRoute(); }
+  const stBtn = e.target.closest('[data-st]');
+  if (stBtn) setEnd(stBtn.dataset.st);
   if (r?.dataset.add || r?.dataset.rm) toggleStop(byUid.get(r.dataset.add || r.dataset.rm));
   if (r?.matches('[data-route]')) naverRoute();
   if (r?.matches('[data-clear]') && confirm('오늘 동선을 비울까요?')) { route = { order: [], done: [] }; planRoute(); }
   if (r?.matches('[data-auto]') && (!route.order.length || confirm('지금 동선을 가까운 곳들로 바꿀까요?'))) {
-    route = { order: lastNear.slice(0, MAX_STOPS).map(([, g]) => g.uid), done: [] };
+    route = { order: lastNear.slice(0, MAX_STOPS).map(([, g]) => g.uid), done: [], end: route.end };
     toggleNear(false); routeOpen = false; planRoute();
     // 동선 전체가 아래 창에 가리지 않게 맞춰 보여 준다
     const pts = routeLayer.getLayers().filter(l => l.getLatLng).map(l => l.getLatLng());
@@ -595,14 +612,20 @@ sel.addEventListener('change', () => show(sel.value));
 // 등급·가점을 바꿔도 보던 위치는 그대로 둔다 (지도 이동은 구를 바꿀 때만)
 box.addEventListener('change', () => show(sel.value, false));
 document.getElementById('bonus').addEventListener('change', () => show(sel.value, false));
+function setEnd(name) { route.end = name; stPick = false; planRoute(); }
+$('stList').innerHTML = STATIONS.map(s => `<option value="${esc(stName(s))}">${esc(s[3])}</option>`).join('');
 $('route').addEventListener('change', e => {
+  if (e.target.id === 'stSearch') {
+    const s = findSt(e.target.value.trim());
+    return s ? setEnd(s[0]) : toast('그 이름의 역을 못 찾았어요. 목록에서 골라 주세요');
+  }
   const u = e.target.dataset.done;
   if (!u) return;
   route.done = e.target.checked ? [...route.done.filter(x => x !== u), u] : route.done.filter(x => x !== u);
   planRoute();
 });
 show('');
-try { const r = JSON.parse(store.get('route') || 'null'); if (r) route = { order: r.order.filter(u => byUid.has(u)), done: r.done.filter(u => byUid.has(u)) }; } catch {}
+try { const r = JSON.parse(store.get('route') || 'null'); if (r) route = { order: r.order.filter(u => byUid.has(u)), done: r.done.filter(u => byUid.has(u)), end: r.end || '' }; } catch {}
 planRoute();
 </script>
 </body>
