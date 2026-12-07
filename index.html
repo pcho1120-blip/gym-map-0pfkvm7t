@@ -8,7 +8,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
   /* 당근 느낌: 흰 바탕, 얇은 구분선, 주황 포인트 하나 */
-  :root { --fg: #212124; --sub: #6b6f78; --line: #eaebee; --soft: #f7f8fa; --brand: #e0600a; --err: #d0281b; }
+  :root { --fg: #212124; --sub: #6b6f78; --line: #eaebee; --soft: #f7f8fa; --brand: #c2510a; --err: #d0281b; }
   html, body { margin: 0; height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
   body { display: flex; flex-direction: column; color: var(--fg); -webkit-tap-highlight-color: transparent; }
   ::selection { background: #ffe2cc; }
@@ -156,7 +156,7 @@ const layer = L.layerGroup().addTo(map);
 const sel = document.getElementById('gu');
 [...new Set(gyms.map(g => g.gu))].sort().forEach(gu => sel.add(new Option(gu, gu)));
 
-const COLORS = { 'A': '#e0600a', 'B': '#3d4148', 'B추정': '#7c5ce0', 'C': '#0e9f92', '확인필요': '#e5b100', '제외': '#b0b3ba' };
+const COLORS = { 'A': '#c2510a', 'B': '#3d4148', 'B추정': '#7c5ce0', 'C': '#0e9f92', '확인필요': '#e5b100', '제외': '#b0b3ba' };
 const DESC = {
   'A': '100평 이상. 이용자가 많아 하루 30잔(월 약 148만 원)을 노려볼 만한 곳',
   'B': '50~100평. 하루 20잔(회수 약 5.7개월) 수준이 기대되는 곳',
