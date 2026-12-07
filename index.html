@@ -217,14 +217,15 @@ function show(gu, fit = true) {
 // 멀리/가까이 경계를 넘을 때만 다시 그린다
 map.on('zoomend', () => { if (drawnFar !== null && isFar() !== drawnFar) show(sel.value, false); });
 
-// 가까운 미방문: CRM에 없는 곳 + CRM에 있지만 방문 기록 없는 곳(거절 제외), 지금 필터 기준
+// 가까운 미방문: A등급 중 CRM에 없는 곳 + CRM에 있지만 방문 기록 없는 곳(거절 제외), 지금 필터 기준
 function updateNear() {
   if (!myPos) return;
-  const near = shown.filter(g => !g.crm || (!g.crm.visited && g.crm.stage !== '거절'))
+  const near = shown.filter(g => g.grade === 'A' && (!g.crm || (!g.crm.visited && g.crm.stage !== '거절')))
     .map(g => [map.distance(myPos, [g.lat, g.lng]), g]).sort((a, b) => a[0] - b[0]).slice(0, 10);
   const open = $('nearToggle').getAttribute('aria-expanded') === 'true';
   $('near').hidden = false;
-  $('nearToggle').textContent = `가까운 미방문 ${near.length}곳 ${open ? '접기' : '보기'}`;
+  $('nearToggle').textContent = !shown.some(g => g.grade === 'A') ? '필터에서 A등급을 켜면 가까운 미방문이 보입니다'
+    : `가까운 미방문 A등급 ${near.length}곳 ${open ? '접기' : '보기'}`;
   $('nearList').innerHTML = near.map(([d, g]) =>
     `<li><button type="button" data-go="${esc(g.uid)}">${badge(g.grade)}<span class="name">${esc(g.name)}</span>` +
     `<span class="dist">직선 ${d < 1000 ? Math.round(d) + 'm' : (d / 1000).toFixed(1) + 'km'}</span></button></li>`).join('');
