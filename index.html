@@ -31,7 +31,7 @@
   .locbtn { background: #fff; border: 2px solid rgba(0,0,0,.2); border-radius: 6px; padding: 0 12px; min-height: 44px; font-size: 15px; cursor: pointer; }
   .pbtns { display: flex; gap: 6px; margin-top: 8px; }
   .pbtns > * { flex: 1; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: inherit; min-height: 44px; padding: 0 8px; box-sizing: border-box; font-size: 14px; }
-  .leaflet-container a.btn.primary { color: #fff; }
+  .nophone { color: #555; font-size: 13px; border: 1px dashed #bbb; border-radius: 6px; }
   #near { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1000; max-width: 480px; margin: 0 auto; background: #fff; border-radius: 12px 12px 0 0; box-shadow: 0 -2px 12px rgba(0,0,0,.2); }
   #nearToggle { width: 100%; min-height: 48px; border: 0; background: none; font-size: 15px; font-weight: 600; cursor: pointer; }
   #nearList { list-style: none; margin: 0; padding: 0; max-height: 40vh; overflow: auto; }
@@ -110,6 +110,7 @@
       <label class="row">다음 연락일 <input id="fNextDate" type="date"></label>
       <label class="row">거절·보류 사유 <select id="fReason"></select></label>
     </div>
+    <p id="nextHint" class="hint"></p>
     <p id="logMsg" class="msg" role="status"></p>
     <div class="actions"><button type="button" class="btn" data-close>닫기</button><button class="btn primary" id="logSave">CRM에 저장</button></div>
   </form>
@@ -193,7 +194,7 @@ function show(gu, fit = true) {
     .bindPopup(() => `<b>${esc(g.name)}</b> · ${esc(g.grade)}등급${g.h24 ? ' · 24시' : ''}${g.new ? ' · 신규' : ''}<br>${esc(g.addr)}<br>${pyeong(g.area)} · 인허가 ${esc(g.since)}` +
       (g.crm ? `<br><b>CRM</b> ${esc(g.crm.name)} · ${esc(g.crm.stage || '-')}${g.crm.last ? ' · ' + esc(g.crm.last) : ''}${g.crm.visited ? ' · 최근 방문 ' + esc(g.crm.visited) : ''}` : '') +
       `<div class="pbtns"><button type="button" class="btn primary" data-walk="${esc(g.uid)}">도보 길찾기</button>` +
-      (g.tel ? `<button type="button" class="btn" data-tel="${esc(g.uid)}">전화</button>` : '') +
+      (g.tel ? `<button type="button" class="btn" data-tel="${esc(g.uid)}">전화</button>` : '<span class="nophone">번호 없음</span>') +
       `<button type="button" class="btn logbtn" data-id="${esc(g.uid)}">방문 기록</button></div>`)
     .addTo(layer));
   $('count').textContent = `${list.length.toLocaleString()}곳`;
@@ -300,6 +301,32 @@ function setType() {
   const visit = $('fType').value === '방문';
   opts($('fResult'), visit ? crm.lists.visitResults : crm.lists.contactResults);
   $('chWrap').hidden = visit;
+  suggestNext();
+}
+
+// 다음 할 일·다음 연락일 자동 채우기: 결과로 기본값과 날짜를 정하고, 내용에 있는 말로 더 구체화한다.
+// 직접 고치면 그 뒤로는 덮어쓰지 않는다. 결과 이름은 CRM '설정' 탭 목록 기준.
+const NEXT_BY_RESULT = {  // 결과: [다음 할 일, 며칠 뒤]
+  '면담': ['면담 후속 연락 (반응 확인)', 3], '자료전달': ['전달한 자료 검토 여부 확인', 3],
+  '프론트부재': ['담당자 있는 시간에 재방문', 2], '재방문약속': ['약속한 날 재방문', 7], '재방문예정': ['재방문', 7],
+  '휴무·공사': ['영업 재개 확인 후 재방문', 14], '통화(담당자)': ['통화 후속 연락', 3], '통화(직원)': ['담당자 연결 다시 시도', 2],
+  '부재·미응답': ['다시 연락', 2], '문자·메일 발송': ['회신 확인', 3], '회신 받음': ['회신 내용 보고 미팅 제안', 2], '거절': ['', 0],
+};
+const NEXT_BY_WORD = [  // 앞에 있는 것이 먼저
+  [/대표|사장|원장|본사|결정/, '결정권자(대표·본사) 검토 결과 확인'], [/시음|샘플|맛보/, '시음 일정 잡기'],
+  [/견적|가격|비용|수수료|얼마/, '비용 안내 후 반응 확인'], [/제안서|자료|브로셔|카탈로그/, '제안서 검토 여부 확인'],
+  [/미팅|약속|다시 오|재방문/, '약속한 미팅·재방문 진행'],
+];
+let nextTouched = false;
+function suggestNext() {
+  if (nextTouched || !$('fResult').value) return;
+  const [base, days] = NEXT_BY_RESULT[$('fResult').value] || ['후속 연락', 3];
+  const word = base && NEXT_BY_WORD.find(([re]) => re.test($('fContent').value));
+  $('fNext').value = word ? word[1] : base;
+  const d = new Date(($('fDate').value || today()) + 'T00:00');
+  d.setDate(d.getDate() + days);
+  $('fNextDate').value = base ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '';
+  $('nextHint').textContent = base ? '다음 할 일·연락일은 결과와 내용을 보고 자동으로 채웠습니다. 고쳐도 됩니다.' : '';
 }
 
 function openLog(g) {
@@ -315,6 +342,7 @@ function openLog(g) {
   opts($('fStage'), crm.lists.stages, '변경 없음');
   opts($('fReason'), crm.lists.reasons, '없음');
   ['fPerson', 'fContent', 'fNext', 'fNextDate'].forEach(id => $(id).value = '');
+  nextTouched = false;
   setType();
   $('logMsg').textContent = ''; $('logMsg').className = 'msg';
   $('logDlg').showModal();
@@ -335,6 +363,8 @@ document.addEventListener('click', e => {
   if (e.target.matches('[data-close]')) e.target.closest('dialog').close();
 });
 $('fType').addEventListener('change', setType);
+['fResult', 'fContent', 'fDate'].forEach(id => $(id).addEventListener('input', suggestNext));
+['fNext', 'fNextDate'].forEach(id => $(id).addEventListener('input', () => { nextTouched = true; $('nextHint').textContent = ''; }));
 function openSetup(msg) {
   $('sUrl').value = store.get('crmUrl'); $('sKey').value = store.get('crmKey'); $('sWriter').value = store.get('crmWriter');
   $('setupMsg').textContent = msg || $('crmStatus').textContent;
