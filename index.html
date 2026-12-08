@@ -273,7 +273,8 @@ function show(gu, fit = true) {
 // 멀리/가까이 경계를 넘을 때만 다시 그린다
 map.on('zoomend', () => { if (drawnFar !== null && isFar() !== drawnFar) show(sel.value, false); });
 
-// 가까운 미방문: A등급 중 CRM에 없는 곳 + CRM에 있지만 방문 기록 없는 곳(거절 제외), 지금 필터 기준
+// 가까운 미방문: A등급·확인필요 중 CRM에 없는 곳 + CRM에 있지만 방문 기록 없는 곳(거절 제외), 지금 필터 기준
+const NEAR_GRADES = ['A', '확인필요'];
 const meters = d => d < 1000 ? Math.round(d) + 'm' : (d / 1000).toFixed(1) + 'km';
 // "…마른내로 28 (초동)" → "초동", 괄호가 없으면 구 다음 단어
 const dong = g => (/\(([^,)]+)[^)]*\)\s*$/.exec(g.addr) || [])[1] || g.addr.split(' ')[2] || '';
@@ -285,13 +286,13 @@ let lastNear = [];
 function updateNear() {
   const open = $('nearToggle').getAttribute('aria-expanded') === 'true';
   if (!myPos) {
-    $('nearToggle').innerHTML = '가까운 미방문 A등급 <span>내 위치 켜기 ›</span>';
+    $('nearToggle').innerHTML = '가까운 미방문 <span>내 위치 켜기 ›</span>';
     return;
   }
-  const near = lastNear = shown.filter(g => g.grade === 'A' && (!g.crm || (!g.crm.visited && g.crm.stage !== '거절')))
+  const near = lastNear = shown.filter(g => NEAR_GRADES.includes(g.grade) && (!g.crm || (!g.crm.visited && g.crm.stage !== '거절')))
     .map(g => [map.distance(myPos, [g.lat, g.lng]), g]).sort((a, b) => a[0] - b[0]).slice(0, 10);
-  $('nearToggle').innerHTML = !shown.some(g => g.grade === 'A') ? '가까운 미방문 A등급 <span>필터에서 A등급을 켜 주세요</span>'
-    : `가까운 미방문 A등급 ${near.length}곳 <span>${open ? '접기' : '펼치기'}</span>`;
+  $('nearToggle').innerHTML = !shown.some(g => NEAR_GRADES.includes(g.grade)) ? '가까운 미방문 <span>필터에서 A등급·확인필요를 켜 주세요</span>'
+    : `가까운 미방문 A·확인필요 ${near.length}곳 <span>${open ? '접기' : '펼치기'}</span>`;
   $('nearList').innerHTML = (near.length ? `<li class="auto"><button type="button" class="btn" data-auto>가까운 ${Math.min(MAX_STOPS, near.length)}곳으로 오늘 동선 짜기</button></li>` : '') + near.map(([, g]) =>
     `<li><button type="button" class="item" data-go="${esc(g.uid)}">${thumb(g.grade)}<span class="body"><span class="t1">${esc(g.name)}</span>` +
     `<span class="t2" style="display:block">${esc(sub(g))}</span></span><span class="r">${crmLabel(g)}</span></button></li>`).join('');
