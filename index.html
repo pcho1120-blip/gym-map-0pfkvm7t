@@ -159,6 +159,7 @@
     <label class="check" id="addWrap"><input type="checkbox" id="fAdd"> CRM에 없으면 '지도 발굴' 탭에 새로 추가</label>
     <div class="grid">
       <label class="row">날짜 <input id="fDate" type="date" required></label>
+      <label class="row">방문 시간 <input id="fTime" type="time"></label>
       <label class="row">구분 <select id="fType" required></select></label>
       <label class="row" id="chWrap">채널 <select id="fChannel"></select></label>
       <label class="row">결과 <select id="fResult" required></select></label>
@@ -559,6 +560,7 @@ function openLog(g) {
     : g.crm ? `CRM '${g.crm.tab}' 탭의 헬스장과 연결됨` : 'CRM에서 같은 헬스장을 못 찾았습니다. 이미 CRM에 있다면 목록에서 정확한 이름을 고르고, 처음이면 아래 "새로 추가"를 체크하세요.';
   $('fAdd').checked = !g;
   $('fDate').value = today();
+  $('fTime').value = new Date().toTimeString().slice(0, 5);  // 지금 시각, 고쳐 넣을 수 있음
   opts($('fType'), crm.lists.types); $('fType').value = '방문';
   opts($('fChannel'), crm.lists.channels, '선택 안 함');
   opts($('fStage'), crm.lists.stages, '변경 없음');
@@ -647,7 +649,7 @@ $('logForm').addEventListener('submit', async e => {
     const r = await callCrm({ action: 'log', crmName: $('fName').value.trim(), addNew: $('fAdd').checked,
       gym: g ? { id: g.id, name: g.name, gu: g.gu, addr: g.addr, area: g.area, grade: g.grade, since: g.since }
         : { manual: true, addr: $('fAddr').value.trim(), gu: (/(\S+구)(\s|$)/.exec($('fAddr').value) || [])[1] || '' },
-      log: { date: $('fDate').value, type: $('fType').value, channel: $('fType').value === '연락' ? $('fChannel').value : '',
+      log: { date: $('fDate').value, time: $('fTime').value, type: $('fType').value, channel: $('fType').value === '연락' ? $('fChannel').value : '',
              result: $('fResult').value, stage: $('fStage').value, person: $('fPerson').value, content: $('fContent').value,
              next: $('fNext').value, nextDate: $('fNextDate').value, reason: $('fReason').value, writer: store.get('crmWriter') } });
     // 창은 바로 닫고, 저장됐다는 알림만 잠깐 띄운다
