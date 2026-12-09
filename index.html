@@ -8,6 +8,7 @@
 <script src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=rd3fy907q1"></script>
 <style>
   /* 당근 느낌: 흰 바탕, 얇은 구분선, 주황 포인트 하나 */
+  [hidden] { display: none !important; }
   :root { --fg: #212124; --sub: #6b6f78; --line: #eaebee; --soft: #f7f8fa; --brand: #c2510a; --err: #d0281b; }
   html, body { margin: 0; height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
   body { display: flex; flex-direction: column; color: var(--fg); -webkit-tap-highlight-color: transparent; }
@@ -105,6 +106,7 @@
   <div class="bar">
     <select id="gu" aria-label="구 선택"><option value="">서울 전체</option></select>
     <span id="count"></span>
+    <button type="button" id="newBtn" class="btn sm">직접 등록</button>
     <button type="button" id="crmBtn" class="btn sm">CRM 연결</button>
   </div>
   <div class="chips">
@@ -152,8 +154,9 @@
     <h2 id="logTitle">방문 기록</h2>
     <label class="row">CRM 헬스장명 <input id="fName" list="crmNames" required></label>
     <datalist id="crmNames"></datalist>
+    <label class="row" id="addrWrap" hidden>주소 <input id="fAddr" placeholder="서울특별시 ○○구 ○○로 00"></label>
     <p id="matchHint" class="hint"></p>
-    <label class="check"><input type="checkbox" id="fAdd"> CRM에 없으면 '지도 발굴' 탭에 새로 추가</label>
+    <label class="check" id="addWrap"><input type="checkbox" id="fAdd"> CRM에 없으면 '지도 발굴' 탭에 새로 추가</label>
     <div class="grid">
       <label class="row">날짜 <input id="fDate" type="date" required></label>
       <label class="row">구분 <select id="fType" required></select></label>
@@ -211,9 +214,11 @@ DotLayer.prototype.draw = function () {
   for (const g of drawn) {
     const p = pr.fromCoordToOffset(g.LL), x = p.x - ox, y = p.y - oy;
     if (x < -10 || y < -10 || x > W + 10 || y > H + 10) continue;
-    c.beginPath(); c.arc(x, y, g.crm ? (far ? 5 : 7) : (far ? 3 : 6), 0, 7);
+    // 검은 테두리는 컨택 로그에 기록이 있는 곳만 (CRM '최근 결과' 칸이 차 있으면 로그가 있다)
+    const logged = g.crm?.last;
+    c.beginPath(); c.arc(x, y, logged ? (far ? 5 : 7) : (far ? 3 : 6), 0, 7);
     c.fillStyle = COLORS[g.grade]; c.fill();
-    c.lineWidth = g.crm ? (far ? 2 : 3) : (far ? 0.5 : 1.5); c.strokeStyle = g.crm ? '#111' : '#fff'; c.stroke();
+    c.lineWidth = logged ? (far ? 2 : 3) : (far ? 0.5 : 1.5); c.strokeStyle = logged ? '#111' : '#fff'; c.stroke();
   }
 };
 const dots = new DotLayer();
@@ -499,7 +504,7 @@ async function loadCrm() {
     });
     const matched = gyms.filter(g => g.crm).length;
     $('crmNames').innerHTML = crm.gyms.map(c => `<option value="${esc(c.name)}">`).join('');
-    $('crmStatus').textContent = `CRM 연결됨 · 지도와 맞춘 곳 ${matched}곳 (검은 테두리)`;
+    $('crmStatus').textContent = `CRM 연결됨 · 지도와 맞춘 곳 ${matched}곳 · 그중 컨택 기록 있는 ${gyms.filter(g => g.crm?.last).length}곳 (검은 테두리)`;
     $('crmBtn').textContent = 'CRM ✓'; $('crmBtn').className = 'btn on';
     show(sel.value, false);
   } catch (e) {
@@ -545,11 +550,14 @@ function suggestNext() {
 
 function openLog(g) {
   if (!crm) { openSetup('방문 기록을 남기려면 먼저 CRM을 연결해 주세요.'); return; }
-  current = g;
-  $('logTitle').textContent = '기록: ' + g.name;
-  $('fName').value = g.crm ? g.crm.name : g.name;
-  $('matchHint').textContent = g.crm ? `CRM '${g.crm.tab}' 탭의 헬스장과 연결됨` : 'CRM에서 같은 헬스장을 못 찾았습니다. 이미 CRM에 있다면 목록에서 정확한 이름을 고르고, 처음이면 아래 "새로 추가"를 체크하세요.';
-  $('fAdd').checked = false;
+  current = g;  // null이면 지도에 없는 헬스장 직접 등록
+  $('logTitle').textContent = g ? '기록: ' + g.name : '직접 등록 (지도에 없는 헬스장)';
+  $('fName').value = g ? (g.crm ? g.crm.name : g.name) : '';
+  $('addrWrap').hidden = !!g; $('fAddr').required = !g; $('fAddr').value = '';
+  $('addWrap').hidden = !g;
+  $('matchHint').textContent = !g ? "상호·주소와 방문 내용을 적으면 CRM '지도 발굴' 탭에 헬스장을 추가하고, 컨택 로그에 기록합니다."
+    : g.crm ? `CRM '${g.crm.tab}' 탭의 헬스장과 연결됨` : 'CRM에서 같은 헬스장을 못 찾았습니다. 이미 CRM에 있다면 목록에서 정확한 이름을 고르고, 처음이면 아래 "새로 추가"를 체크하세요.';
+  $('fAdd').checked = !g;
   $('fDate').value = today();
   opts($('fType'), crm.lists.types); $('fType').value = '방문';
   opts($('fChannel'), crm.lists.channels, '선택 안 함');
@@ -611,6 +619,7 @@ function openSetup(msg) {
   $('setupDlg').showModal();
 }
 $('crmBtn').addEventListener('click', () => openSetup());
+$('newBtn').addEventListener('click', () => openLog(null));
 const panel = open => { $('panel').hidden = !open; $('filterBtn').setAttribute('aria-expanded', open); };
 $('filterBtn').addEventListener('click', () => panel($('panel').hidden));
 $('panelClose').addEventListener('click', () => panel(false));
@@ -636,7 +645,8 @@ $('logForm').addEventListener('submit', async e => {
   $('logSave').disabled = true; msg.className = 'msg'; msg.textContent = '저장 중…';
   try {
     const r = await callCrm({ action: 'log', crmName: $('fName').value.trim(), addNew: $('fAdd').checked,
-      gym: { id: g.id, name: g.name, gu: g.gu, addr: g.addr, area: g.area, grade: g.grade, since: g.since },
+      gym: g ? { id: g.id, name: g.name, gu: g.gu, addr: g.addr, area: g.area, grade: g.grade, since: g.since }
+        : { manual: true, addr: $('fAddr').value.trim(), gu: (/(\S+구)(\s|$)/.exec($('fAddr').value) || [])[1] || '' },
       log: { date: $('fDate').value, type: $('fType').value, channel: $('fType').value === '연락' ? $('fChannel').value : '',
              result: $('fResult').value, stage: $('fStage').value, person: $('fPerson').value, content: $('fContent').value,
              next: $('fNext').value, nextDate: $('fNextDate').value, reason: $('fReason').value, writer: store.get('crmWriter') } });
