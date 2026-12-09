@@ -160,6 +160,7 @@
     <div class="grid">
       <label class="row">날짜 <input id="fDate" type="date" required></label>
       <label class="row">방문 시간 <input id="fTime" type="time"></label>
+      <label class="row">자판기 보유 <select id="fVend"><option value="">모름</option><option value="O">O (있음)</option><option value="X">X (없음)</option></select></label>
       <label class="row">구분 <select id="fType" required></select></label>
       <label class="row" id="chWrap">채널 <select id="fChannel"></select></label>
       <label class="row">결과 <select id="fResult" required></select></label>
@@ -540,6 +541,11 @@ const NEXT_BY_WORD = [  // 앞에 있는 것이 먼저
   [/견적|가격|비용|수수료|얼마/, '비용 안내 후 반응 확인'], [/제안서|자료|브로셔|카탈로그/, '제안서 검토 여부 확인'],
   [/미팅|약속|다시 오|재방문/, '약속한 미팅·재방문 진행'],
 ];
+// 내용에 '자판기 있/없'이 보이면 자판기 보유 칸을 골라 둔다 (직접 고르면 그대로 둔다)
+const vendOf = t => /자판기[^.,\n]{0,8}(없|안\s?두|안\s?써|미설치|미보유)/.test(t) ? 'X'
+  : /자판기[^.,\n]{0,8}(있|보유|사용|쓰|운영|설치|두고)|(멀티|단백질|음료|커피)\s?자판기|알파핏/.test(t) ? 'O' : '';
+let vendTouched = false;
+function suggestVend() { if (!vendTouched) $('fVend').value = vendOf($('fContent').value); }
 let nextTouched = false;
 function suggestNext() {
   if (nextTouched || !$('fResult').value) return;
@@ -566,7 +572,7 @@ function openLog(g) {
   opts($('fStage'), crm.lists.stages, '변경 없음');
   opts($('fReason'), crm.lists.reasons, '없음');
   ['fPerson', 'fContent', 'fNext', 'fNextDate'].forEach(id => $(id).value = '');
-  nextTouched = false;
+  nextTouched = false; vendTouched = false; $('fVend').value = '';
   setType();
   $('logMsg').textContent = ''; $('logMsg').className = 'msg';
   $('logDlg').showModal();
@@ -610,6 +616,8 @@ document.addEventListener('click', e => {
 $('fType').addEventListener('change', setType);
 ['fResult', 'fContent'].forEach(id => $(id).addEventListener('input', suggestNext));
 $('fNext').addEventListener('input', () => { nextTouched = true; $('nextHint').textContent = ''; });
+$('fContent').addEventListener('input', suggestVend);
+$('fVend').addEventListener('change', () => vendTouched = true);
 let toastTimer;
 function toast(text) {
   $('toast').textContent = text; $('toast').hidden = false;
@@ -649,7 +657,7 @@ $('logForm').addEventListener('submit', async e => {
     const r = await callCrm({ action: 'log', crmName: $('fName').value.trim(), addNew: $('fAdd').checked,
       gym: g ? { id: g.id, name: g.name, gu: g.gu, addr: g.addr, area: g.area, grade: g.grade, since: g.since }
         : { manual: true, addr: $('fAddr').value.trim(), gu: (/(\S+구)(\s|$)/.exec($('fAddr').value) || [])[1] || '' },
-      log: { date: $('fDate').value, time: $('fTime').value, type: $('fType').value, channel: $('fType').value === '연락' ? $('fChannel').value : '',
+      log: { date: $('fDate').value, time: $('fTime').value, vend: $('fVend').value, type: $('fType').value, channel: $('fType').value === '연락' ? $('fChannel').value : '',
              result: $('fResult').value, stage: $('fStage').value, person: $('fPerson').value, content: $('fContent').value,
              next: $('fNext').value, nextDate: $('fNextDate').value, reason: $('fReason').value, writer: store.get('crmWriter') } });
     // 창은 바로 닫고, 저장됐다는 알림만 잠깐 띄운다
