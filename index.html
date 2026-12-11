@@ -145,6 +145,22 @@
   .msg { min-height: 1.2em; font-size: 14px; margin: 10px 0 0; }
   .msg.err { color: var(--err); }
   .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  /* 움직임: 누르면 살짝 눌리고, 알림·카드는 짧게 떠오른다. 동작 줄이기 설정이면 흐려지기만 */
+  :root { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); }
+  .btn, .chip, .locbtn, .x { transition: transform 160ms var(--ease-out); }
+  .btn:active, .chip:active, .locbtn:active, .x:active { transform: scale(0.97); }
+  .item { transition: background-color 160ms ease; }
+  button.item:active:not(:disabled) { background: var(--soft); }
+  #toast { transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); }
+  #toast.out { opacity: 0; transform: translate(-50%, -8px); }
+  #selCard { transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); }
+  @starting-style { #toast { opacity: 0; transform: translate(-50%, -8px); } #selCard { opacity: 0; transform: translateY(8px); } }
+  #today b { display: inline-block; }
+  @media (prefers-reduced-motion: reduce) {
+    .btn:active, .chip:active, .locbtn:active, .x:active { transform: none; }
+    #toast.out { transform: translateX(-50%); }
+    @starting-style { #toast { transform: translateX(-50%); } #selCard { transform: none; } }
+  }
 </style>
 </head>
 <body>
@@ -415,7 +431,16 @@ function updateNear() {
     `<li><button type="button" class="item" data-go="${esc(g.uid)}"><span class="body"><span class="t1">${esc(g.name)}${g.grade === 'A' ? ' <span class="tag hot">A등급</span>' : ''}</span>` +
     `<span class="t2" style="display:block">${esc(sub(g))}</span></span><span class="r">${crmLabel(g)}</span></button></li>`).join('');
 }
-function toggleNear(open) {
+// 아래 창이 커질 때 순간이동하지 않고 아래에서 밀려 올라오게 한다 (줄어들 땐 그대로)
+function slideSheet(change) {
+  const s = $('sheet'), top0 = s.getBoundingClientRect().top;
+  change();
+  const d = top0 - s.getBoundingClientRect().top;
+  if (d > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    s.animate([{ transform: `translateY(${d}px)` }, { transform: 'translateY(0)' }], { duration: 320, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+}
+function toggleNear(open) { slideSheet(() => setNear(open)); }
+function setNear(open) {
   $('nearToggle').setAttribute('aria-expanded', open);
   $('nearList').hidden = !open;
   updateNear();
@@ -428,8 +453,7 @@ const hl = html('<span class="ring"></span>', 26);
 hl.setMap(null);
 function select(g) {
   selected = g;
-  toggleNear(false);
-  renderSel();
+  slideSheet(() => { setNear(false); renderSel(); });
 }
 function renderSel() {
   const g = selected;
@@ -696,8 +720,10 @@ $('fContent').addEventListener('input', suggestVend);
 $('fVend').addEventListener('change', () => vendTouched = true);
 let toastTimer;
 function toast(text) {
-  $('toast').textContent = text; $('toast').hidden = false;
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => $('toast').hidden = true, 2500);
+  const el = $('toast');
+  el.textContent = text; el.classList.remove('out'); el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.classList.add('out'); toastTimer = setTimeout(() => { el.hidden = true; el.classList.remove('out'); }, 200); }, 2500);
 }
 function openSetup(msg) {
   $('sUrl').value = store.get('crmUrl'); $('sKey').value = store.get('crmKey'); $('sWriter').value = store.get('crmWriter');
@@ -715,7 +741,7 @@ let drag = null, dragged = false;
 const sheetEl = $('sheet');
 sheetEl.addEventListener('pointerdown', e => {
   dragged = false;
-  if (e.target.closest('#grab, #nearToggle')) drag = { y: e.clientY, id: e.pointerId };
+  if (e.target.closest('#grab, #nearToggle')) drag = { y: e.clientY, id: e.pointerId, t: performance.now() };
 });
 sheetEl.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
@@ -728,11 +754,12 @@ sheetEl.addEventListener('pointermove', e => {
 const dragEnd = e => {
   if (!drag || e.pointerId !== drag.id) return;
   const dy = e.clientY - drag.y, open = !$('nearList').hidden;
+  const flick = Math.abs(dy) / (performance.now() - drag.t) > 0.11;  // 빠르게 튕기면 짧게 끌어도 인정
   drag = null;
   sheetEl.style.transition = 'transform .2s ease-out'; sheetEl.style.transform = '';
   if (!dragged) return;
-  if (dy < -30 && !open) myPos ? toggleNear(true) : watchId === null && locate();
-  if (dy > 50 && open) { toggleNear(false); sheetEl.scrollTop = 0; }
+  if ((dy < -30 || (flick && dy < 0)) && !open) myPos ? toggleNear(true) : watchId === null && locate();
+  if ((dy > 50 || (flick && dy > 0)) && open) { toggleNear(false); sheetEl.scrollTop = 0; }
 };
 sheetEl.addEventListener('pointerup', dragEnd);
 sheetEl.addEventListener('pointercancel', dragEnd);
@@ -829,6 +856,8 @@ function addToday(name, type, date) {
   if (type === '방문') { if (!t.visits.includes(name)) t.visits.push(name); } else t.calls++;
   store.set('today', JSON.stringify(t));
   renderToday();
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    $('today').querySelector('b')?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
   return type === '방문' ? t.visits.length : 0;
 }
 function renderToday() {
