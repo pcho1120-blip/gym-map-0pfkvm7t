@@ -20,7 +20,7 @@
 <style>
   /* 당근 느낌: 흰 바탕, 얇은 구분선, 주황 포인트 하나 */
   [hidden] { display: none !important; }
-  :root { --fg: #212124; --sub: #6b6f78; --line: #eaebee; --soft: #f7f8fa; --brand: #c2510a; --err: #d0281b; }
+  :root { --fg: #212124; --sub: #6b6f78; --line: #eaebee; --soft: #f7f8fa; --brand: #c2510a; --err: #d0281b; --r: 12px; }
   html, body { margin: 0; height: 100%; font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
   body { display: flex; flex-direction: column; color: var(--fg); -webkit-tap-highlight-color: transparent; }
   ::selection { background: #ffe2cc; }
@@ -31,21 +31,21 @@
   .bar { display: flex; align-items: center; gap: 10px; }
   /* 윗줄: 짐로그·개수·버튼 / 아랫줄: 구 선택 + 등급 칩 (휴대폰 폭에 한 줄로는 다 안 들어감) */
   .row2 { display: flex; align-items: center; gap: 6px; }
-  .row2 #gu { flex: none; font-size: 17px; min-height: 40px; }
+  .row2 #gu { flex: none; font-size: 17px; min-height: 44px; }
   .row2 .chips { flex: 1; min-width: 0; }
   .brand { display: flex; align-items: center; gap: 3px; flex: none; margin: 0; font-size: 16px; font-weight: 800; color: var(--brand); letter-spacing: -0.02em; }
   .brand svg { width: 24px; height: 24px; fill: var(--brand); }
   #gu { font-family: inherit; font-size: 19px; font-weight: 700; color: var(--fg); border: 0; background: none; min-height: 44px; padding: 0 2px; max-width: 55vw; cursor: pointer; }
   #count { font-size: 13px; color: var(--sub); line-height: 1.3; margin-right: auto; font-variant-numeric: tabular-nums; }
   .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-  .chip { flex: none; min-height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #dcdee3; background: #fff; color: #4d5159; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+  .chip { flex: none; min-height: 44px; padding: 0 14px; border-radius: 22px; border: 1px solid #dcdee3; background: #fff; color: #4d5159; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
   .chip[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: #fff; }
-  .btn { font-family: inherit; font-size: 15px; font-weight: 600; padding: 0 14px; border: 1px solid #dcdee3; border-radius: 8px; background: #fff; color: var(--fg); cursor: pointer; min-height: 44px; white-space: nowrap; }
+  .btn { font-family: inherit; font-size: 15px; font-weight: 600; padding: 0 14px; border: 1px solid #dcdee3; border-radius: var(--r); background: #fff; color: var(--fg); cursor: pointer; min-height: 44px; white-space: nowrap; }
   .btn, .locbtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
   /* 선 아이콘 (Lucide 모양을 따름, ISC 라이선스) */
   .ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .btn.sm .ic { width: 16px; height: 16px; }
-  .btn.sm { min-height: 36px; font-size: 13px; padding: 0 10px; }
+  .btn.sm { font-size: 13px; padding: 0 10px; }
   .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
   #crmBtn.on { border-color: var(--fg); }
   #crmBtn.err { border-color: var(--err); color: var(--err); }
@@ -54,8 +54,8 @@
   #map { position: absolute !important; inset: 0; }  /* 네이버 지도가 relative로 덮어써서 높이가 0이 되는 것 방지 */
   .medot { display: block; width: 16px; height: 16px; border-radius: 50%; background: #2b7bea; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }
   .ring { display: block; width: 26px; height: 26px; border-radius: 50%; border: 3px solid; box-sizing: border-box; }
-  .locbtn { position: absolute; top: 10px; left: 10px; z-index: 500; background: #fff; border: 1px solid #dcdee3; border-radius: 8px; padding: 0 12px; min-height: 40px; font-family: inherit; font-size: 14px; font-weight: 600; color: var(--fg); cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
-  .locbtn.on { color: #2b7bea; border-color: #2b7bea; }
+  .locbtn { position: absolute; top: 10px; left: 10px; z-index: 500; background: #fff; border: 1px solid #dcdee3; border-radius: var(--r); padding: 0 12px; min-height: 44px; font-family: inherit; font-size: 14px; font-weight: 600; color: var(--fg); cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  .locbtn.on { color: #1a5fc8; border-color: #1a5fc8; }
   #panel { position: absolute; top: 0; left: 0; right: 0; z-index: 1001; max-height: 75%; overflow: auto; background: #fff; padding: 4px 16px 14px; box-shadow: 0 6px 16px rgba(0,0,0,.12); }
   @media (min-width: 601px) { #panel { right: auto; width: 420px; } }
   fieldset { border: 0; padding: 0; margin: 0; }
@@ -66,7 +66,7 @@
   .badge { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; font-weight: 700; }
   .note { color: var(--sub); font-size: 13px; margin: 10px 0 0; }
   #crmStatus { font-size: 13px; margin: 6px 0 0; }
-  #toast { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 1003; max-width: 90%; background: var(--fg); color: #fff; font-size: 15px; padding: 12px 16px; border-radius: 10px; box-shadow: 0 6px 16px rgba(0,0,0,.25); }
+  #toast { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 1003; max-width: 90%; background: var(--fg); color: #fff; font-size: 15px; padding: 12px 16px; border-radius: var(--r); box-shadow: 0 6px 16px rgba(0,0,0,.25); }
   /* 아래 창: 고른 헬스장 + 가까운 미방문 목록 */
   #sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1000; max-width: 480px; margin: 0 auto; background: #fff; border-radius: 16px 16px 0 0; box-shadow: 0 -2px 12px rgba(0,0,0,.1); max-height: 70%; overflow-y: auto; overscroll-behavior: contain; }
   /* 아래 창 전체가 한 번에 스크롤된다 (안쪽 칸마다 따로 스크롤하면 목록이 0 높이로 눌려 안 보였음) */
@@ -78,10 +78,10 @@
   #nearToggle span { font-size: 13px; font-weight: 500; color: var(--sub); }
   #nearList { list-style: none; margin: 0; padding: 0; }
   .item { display: flex; gap: 12px; align-items: center; width: 100%; padding: 12px 16px; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; box-sizing: border-box; }
-  .item.sel { background: #fff5ef; cursor: default; align-items: flex-start; border-radius: 16px 16px 0 0; border-top: 0; }
-  .thumb { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 17px; font-weight: 800; }
-  .thumb.wide { font-size: 13px; letter-spacing: -0.02em; }
-  .tag { display: inline-block; padding: 3px 8px; border-radius: 999px; background: var(--soft); color: var(--sub); font-size: 12px; font-weight: 600; }
+  .item.sel { background: #fff; cursor: default; align-items: flex-start; border-radius: 16px 16px 0 0; border-top: 0; }
+  .mark { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 15px; font-weight: 800; }
+  .t1 .tag { vertical-align: 2px; margin-left: 4px; }
+  .tag { display: inline-block; padding: 2px 7px; border-radius: 999px; background: var(--soft); color: var(--sub); font-size: 12px; font-weight: 600; }
   .tag.hot { background: #fdeee4; color: #b24a09; }
   .tag.rej { background: #fdecea; color: var(--err); }
   .body { flex: 1; min-width: 0; }
@@ -91,10 +91,10 @@
   .item.sel { flex-wrap: wrap; }
   .acts { display: flex; gap: 6px; flex-basis: 100%; }
   .acts > * { flex: 1; justify-content: center; padding: 0 6px; }
-  .acts .btn { min-height: 40px; font-size: 13.5px; gap: 4px; padding: 0 4px; }
+  .acts .btn { min-height: 44px; font-size: 13.5px; gap: 4px; padding: 0 4px; }
   .acts .nophone { white-space: nowrap; justify-content: center; }
   .acts > * { flex: 1 1 auto; }  /* 아이콘이 붙어 글자 길이가 달라서 같은 폭 대신 내용만큼 나눈다 */
-  .nophone { display: inline-flex; align-items: center; min-height: 40px; padding: 0 10px; font-size: 13px; color: var(--sub); border: 1px dashed #dcdee3; border-radius: 8px; }
+  .nophone { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font-size: 13px; color: var(--sub); }
   .x { flex: none; width: 44px; height: 44px; margin: -10px -12px 0 0; border: 0; background: none; font-size: 22px; color: var(--sub); cursor: pointer; }
   /* 오늘 동선 */
   #route { border-bottom: 1px solid var(--line); }
@@ -115,16 +115,16 @@
   .pick .more { font-size: 13px; font-weight: 500; color: var(--brand); margin-left: 4px; }
   .stpick { padding: 4px 16px 12px; }
   .stpick .chips { flex-wrap: wrap; margin-bottom: 8px; }
-  #stSearch { width: 100%; box-sizing: border-box; font-family: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid #dcdee3; border-radius: 8px; }
+  #stSearch { width: 100%; box-sizing: border-box; font-family: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid #dcdee3; border-radius: var(--r); }
   #route .acts { padding: 10px 16px 12px; box-sizing: border-box; }
-  .auto { padding: 4px 16px 12px; }
-  .auto .btn { width: 100%; border-color: var(--brand); color: var(--brand); }
+  .auto { padding: 0 16px 12px; }
+  .auto .btn { width: 100%; min-height: 48px; }
   dialog { border: 0; border-radius: 16px; padding: 0; width: min(520px, 94vw); box-shadow: 0 10px 30px rgba(0,0,0,.25); color: var(--fg); }
   dialog::backdrop { background: rgba(0,0,0,.4); }
   dialog form { padding: 20px; }
   dialog h2 { font-size: 18px; margin: 0 0 8px; }
   .row { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #4d5159; margin-top: 10px; white-space: normal; }
-  .row input, .row select, .row textarea { font-size: 16px; padding: 8px 10px; border: 1px solid #dcdee3; border-radius: 8px; font-family: inherit; color: var(--fg); background: #fff; }
+  .row input, .row select, .row textarea { font-size: 16px; padding: 8px 10px; border: 1px solid #dcdee3; border-radius: var(--r); font-family: inherit; color: var(--fg); background: #fff; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 10px; }
   .check { display: flex; gap: 6px; align-items: center; margin-top: 8px; font-size: 14px; white-space: normal; }
   .check input { accent-color: var(--brand); }
@@ -299,10 +299,7 @@ const ON = ['A', 'B', 'B추정', '확인필요'];
 const BADGE = { 'A': 'A', 'B': 'B', 'B추정': 'B?', 'C': 'C', '확인필요': '?', '제외': '×' };
 const ink = k => k === '확인필요' || k === '제외' ? '#212124' : '#fff';
 const badge = k => `<span class="badge" style="background:${COLORS[k]};color:${ink(k)}">${BADGE[k]}</span>`;
-// 목록 칸: 진한 색 덩어리 대신 옅은 바탕 + 진한 글자 (지도 점 색은 그대로)
-const TINT = { 'A': ['#fdeee4', '#b24a09'], 'B': ['#ececee', '#3d4148'], 'B추정': ['#efeafd', '#6545c9'], 'C': ['#e2f5f3', '#0b7d73'], '확인필요': ['#fbf1cc', '#7a5d00'], '제외': ['#f0f1f3', '#6b6f78'] };
-const THUMB = { ...BADGE, 'B추정': 'B?', '확인필요': '확인', '제외': '제외' };
-const thumb = k => `<span class="thumb${THUMB[k].length > 1 ? ' wide' : ''}" style="background:${TINT[k][0]};color:${TINT[k][1]}">${THUMB[k]}</span>`;
+// 고른 카드의 등급 표시: 지도 점과 같은 동그라미·색·글자
 const box = document.getElementById('grades');
 Object.keys(COLORS).forEach(k => box.insertAdjacentHTML('beforeend',
   `<label class="grade"><input type="checkbox" value="${k}" ${ON.includes(k) ? 'checked' : ''}>${badge(k)}<span><b>${k}</b> ${gyms.filter(g => g.grade === k).length.toLocaleString()}곳<small>${DESC[k]}</small></span></label>`));
@@ -399,8 +396,8 @@ function updateNear() {
     .map(g => [dist(myPos, [g.lat, g.lng]), g]).sort((a, b) => a[0] - b[0]).slice(0, 10);
   $('nearToggle').innerHTML = !shown.some(g => NEAR_GRADES.includes(g.grade)) ? '가까운 미방문 <span>필터에서 A등급·확인필요를 켜 주세요</span>'
     : `가까운 미방문 A·확인필요 ${near.length}곳 <span>${open ? '접기' : '펼치기'}</span>`;
-  $('nearList').innerHTML = (near.length ? `<li class="auto"><button type="button" class="btn" data-auto>${ic('route')}가까운 ${Math.min(MAX_STOPS, near.length)}곳으로 오늘 동선 짜기</button></li>` : '') + near.map(([, g]) =>
-    `<li><button type="button" class="item" data-go="${esc(g.uid)}">${thumb(g.grade)}<span class="body"><span class="t1">${esc(g.name)}</span>` +
+  $('nearList').innerHTML = (near.length ? `<li class="auto"><button type="button" class="btn primary" data-auto>${ic('route')}가까운 ${Math.min(MAX_STOPS, near.length)}곳으로 오늘 동선 짜기</button></li>` : '') + near.map(([, g]) =>
+    `<li><button type="button" class="item" data-go="${esc(g.uid)}"><span class="body"><span class="t1">${esc(g.name)}${g.grade === 'A' ? ' <span class="tag hot">A등급</span>' : ''}</span>` +
     `<span class="t2" style="display:block">${esc(sub(g))}</span></span><span class="r">${crmLabel(g)}</span></button></li>`).join('');
 }
 function toggleNear(open) {
@@ -426,8 +423,8 @@ function renderSel() {
   hl.setIcon({ content: `<span class="ring" style="border-color:${COLORS[g.grade]}"></span>`, anchor: new nm.Point(13, 13) });
   hl.setPosition(g.LL); hl.setMap(map);
   const u = esc(g.uid);
-  $('selCard').innerHTML = `<div class="item sel">${thumb(g.grade)}<div class="body">` +
-    `<div class="t1">${esc(g.name)}</div><div class="t2">${esc(g.grade)}등급 · ${esc(sub(g))}</div><div class="t2">${esc(g.addr)}</div>` +
+  $('selCard').innerHTML = `<div class="item sel"><span class="mark" style="background:${COLORS[g.grade]};color:${ink(g.grade)}">${BADGE[g.grade]}</span><div class="body">` +
+    `<div class="t1">${esc(g.name)}</div><div class="t2">${esc(g.grade)}${g.grade === '확인필요' ? '' : '등급'} · ${esc(sub(g))}</div><div class="t2">${esc(g.addr)}</div>` +
     (g.crm ? `<div class="t2">CRM ${esc(g.crm.name)} · ${esc(g.crm.stage || '-')}${g.crm.visited ? ' · <b style="color:var(--brand)">최근 방문 ' + esc(g.crm.visited) + '</b>' : ''}</div>` : '') +
     `</div><button type="button" class="x" data-unsel aria-label="닫기">×</button>` +
     `<div class="acts"><button type="button" class="btn primary" data-walk="${u}">${ic('nav')}도보 길찾기</button>` +
