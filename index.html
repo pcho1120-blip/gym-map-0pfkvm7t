@@ -145,6 +145,11 @@
   .msg { min-height: 1.2em; font-size: 14px; margin: 10px 0 0; }
   .msg.err { color: var(--err); }
   .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .linkbtn { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -6px 0 -10px; padding: 0; border: 0; background: none; font-family: inherit; font-size: 14px; font-weight: 600; color: var(--brand); cursor: pointer; }
+  .linkbtn .ic { width: 15px; height: 15px; }
+  #histList { list-style: none; margin: 8px -20px 0; padding: 0; }
+  #histList .item { border-top: 1px solid var(--line); padding: 12px 20px; }
+  #histList .t2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   /* 움직임: 누르면 살짝 눌리고, 알림·카드는 짧게 떠오른다. 동작 줄이기 설정이면 흐려지기만 */
   :root { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); }
   .btn, .chip, .locbtn, .x { transition: transform 160ms var(--ease-out); }
@@ -244,6 +249,16 @@
     <p id="nextHint" class="hint"></p>
     <p id="logMsg" class="msg" role="status"></p>
     <div class="actions"><button type="button" class="btn" data-close>닫기</button><button class="btn primary" id="logSave">CRM에 저장</button></div>
+  </form>
+</dialog>
+
+<dialog id="histDlg">
+  <form method="dialog">
+    <h2 id="histTitle">지난 기록</h2>
+    <p class="hint">고칠 기록을 누르세요. 새 줄을 만들지 않고 그 줄만 고칩니다.</p>
+    <ol id="histList"></ol>
+    <p id="histMsg" class="msg" role="status"></p>
+    <div class="actions"><button class="btn">닫기</button></div>
   </form>
 </dialog>
 <script>
@@ -464,7 +479,7 @@ function renderSel() {
   const u = esc(g.uid);
   $('selCard').innerHTML = `<div class="item sel"><span class="mark" style="background:${COLORS[g.grade]};color:${ink(g.grade)}">${BADGE[g.grade]}</span><div class="body">` +
     `<div class="t1">${esc(g.name)}</div><div class="t2">${esc(g.grade)}${g.grade === '확인필요' ? '' : '등급'} · ${esc(sub(g))}</div><div class="t2">${esc(g.addr)}</div>` +
-    (g.crm ? `<div class="t2">CRM ${esc(g.crm.name)} · ${esc(g.crm.stage || '-')}${g.crm.visited ? ' · <b style="color:var(--brand)">최근 방문 ' + esc(g.crm.visited) + '</b>' : ''}</div>` : '') +
+    (g.crm ? `<div class="t2">CRM ${esc(g.crm.name)} · ${esc(g.crm.stage || '-')}${g.crm.visited ? ' · <b style="color:var(--brand)">최근 방문 ' + esc(g.crm.visited) + '</b>' : ''}</div><button type="button" class="linkbtn" data-hist="${u}">${ic('pen')}지난 기록 보기·고치기</button>` : '') +
     `</div><button type="button" class="x" data-unsel aria-label="닫기">×</button>` +
     `<div class="acts"><button type="button" class="btn primary" data-walk="${u}">${ic('nav')}도보 길찾기</button>` +
     (g.tel ? `<button type="button" class="btn" data-tel="${u}">${ic('phone')}전화</button>` : '<span class="nophone">번호 없음</span>') +
@@ -619,7 +634,7 @@ async function loadCrm() {
 
 const opts = (el, list, blank) => { el.innerHTML = (blank ? `<option value="">${blank}</option>` : '') + list.map(v => `<option>${esc(v)}</option>`).join(''); };
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-let current = null;
+let current = null, editRow = null;  // editRow: 고치는 중인 컨택 로그 행 번호
 
 function setType() {
   const visit = $('fType').value === '방문';
@@ -658,6 +673,7 @@ function suggestNext() {
 function openLog(g) {
   if (!crm) { openSetup('방문 기록을 남기려면 먼저 CRM을 연결해 주세요.'); return; }
   current = g;  // null이면 지도에 없는 헬스장 직접 등록
+  editRow = null; $('fName').readOnly = false; $('logSave').textContent = 'CRM에 저장';
   $('logTitle').textContent = g ? '기록: ' + g.name : '직접 등록 (지도에 없는 헬스장)';
   $('fName').value = g ? (g.crm ? g.crm.name : g.name) : '';
   $('addrWrap').hidden = !!g; $('fAddr').required = !g; $('fAddr').value = '';
@@ -782,10 +798,10 @@ $('logForm').addEventListener('submit', async e => {
     msg.textContent = 'CRM에 없는 이름입니다. 목록에서 정확한 이름을 고르거나 "새로 추가"를 체크하세요.';
     return;
   }
-  if (inCrm) $('fAdd').checked = false;
+  if (inCrm || editRow) $('fAdd').checked = false;
   $('logSave').disabled = true; msg.className = 'msg'; msg.textContent = '저장 중…';
   try {
-    const r = await callCrm({ action: 'log', crmName: $('fName').value.trim(), addNew: $('fAdd').checked,
+    const r = await callCrm({ action: editRow ? 'update' : 'log', row: editRow, crmName: $('fName').value.trim(), addNew: $('fAdd').checked,
       gym: g ? { id: g.id, name: g.name, gu: g.gu, addr: g.addr, area: g.area, grade: g.grade, since: g.since }
         : { manual: true, addr: $('fAddr').value.trim(), gu: (/(\S+구)(\s|$)/.exec($('fAddr').value) || [])[1] || '' },
       log: { date: $('fDate').value, time: $('fTime').value, vend: $('fVend').value, type: $('fType').value, channel: $('fType').value === '연락' ? $('fChannel').value : '',
@@ -793,6 +809,7 @@ $('logForm').addEventListener('submit', async e => {
              next: $('fNext').value, nextDate: $('fNextDate').value, reason: $('fReason').value, writer: store.get('crmWriter') } });
     // 창은 바로 닫고, 저장됐다는 알림만 잠깐 띄운다
     $('logDlg').close();
+    if (editRow) { toast(`고쳤습니다 (컨택 로그 ${r.row}행)`); await loadCrm(); return; }
     const n = addToday(fName.value.trim(), fType.value, fDate.value);
     toast(`저장했습니다 (컨택 로그 ${r.row}행${r.added ? ", '지도 발굴' 탭에 새로 추가" : ''})${n ? ` · 오늘 ${n}곳째 방문` : ''}`);
     await loadCrm();
@@ -865,7 +882,48 @@ function renderToday() {
   const parts = [`방문 <b>${t.visits.length}</b>곳`, t.calls && `연락 <b>${t.calls}</b>건`, all && `동선 <b>${done}/${all}</b> 완료`].filter(Boolean);
   $('today').hidden = false;  // 0곳이어도 늘 보여 줘야 어디 있는지 안다
   $('today').innerHTML = '오늘 ' + parts.join(' · ');
-}show('');
+}// 지난 기록 고치기: CRM에서 그 헬스장의 최근 기록을 불러와 고르고, 같은 기록 창에 채워서 연다
+let histGym = null, histLogs = [];
+async function openHist(g) {
+  if (!crm) { openSetup('기록을 보려면 먼저 CRM을 연결해 주세요.'); return; }
+  histGym = g; histLogs = [];
+  $('histTitle').textContent = '지난 기록: ' + g.crm.name;
+  $('histList').innerHTML = ''; $('histMsg').className = 'msg'; $('histMsg').textContent = '불러오는 중…';
+  $('histDlg').showModal();
+  try {
+    histLogs = (await callCrm({ action: 'logs', crmName: g.crm.name })).logs;
+    $('histMsg').textContent = histLogs.length ? '' : '아직 컨택 로그에 기록이 없어요.';
+    $('histList').innerHTML = histLogs.map((L, i) => `<li><button type="button" class="item" data-edit="${i}"><span class="body">` +
+      `<span class="t1">${esc(L.date)}${L.time ? ' ' + esc(L.time) : ''} · ${esc(L.type)} · ${esc(L.result)}</span>` +
+      `<span class="t2">${esc(L.content || '(내용 없음)')}</span></span><span class="r">${L.row}행</span></button></li>`).join('');
+  } catch (err) {
+    $('histMsg').className = 'msg err'; $('histMsg').textContent = '불러오기 실패: ' + err.message;
+  }
+}
+function openEdit(g, L) {
+  openLog(g);
+  editRow = L.row;
+  $('logTitle').textContent = `기록 고치기 (컨택 로그 ${L.row}행)`;
+  $('fName').value = g.crm.name; $('fName').readOnly = true;  // 다른 헬스장으로 옮기는 건 시트에서
+  $('addWrap').hidden = true; $('matchHint').textContent = '';
+  $('fDate').value = L.date; $('fTime').value = L.time;
+  $('fType').value = L.type; setType();
+  $('fChannel').value = L.channel; $('fResult').value = L.result; $('fStage').value = L.stage; $('fReason').value = L.reason;
+  $('fPerson').value = L.person; $('fContent').value = L.content; $('fNext').value = L.next; $('fNextDate').value = L.nextDate;
+  $('fVend').value = L.vend === 'O' || L.vend === 'X' ? L.vend : '';
+  nextTouched = vendTouched = true; $('nextHint').textContent = '';  // 고칠 땐 자동 채우기를 하지 않는다
+  $('logSave').textContent = '고친 내용 저장';
+}
+$('histList').addEventListener('click', e => {
+  const b = e.target.closest('[data-edit]');
+  if (!b) return;
+  $('histDlg').close();
+  openEdit(histGym, histLogs[+b.dataset.edit]);
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-hist]');
+  if (b) openHist(byUid.get(b.dataset.hist));
+});show('');
 try { const r = JSON.parse(store.get('route') || 'null'); if (r) route = { order: r.order.filter(u => byUid.has(u)), done: r.done.filter(u => byUid.has(u)), end: r.end || '' }; } catch {}
 planRoute();
 </script>
