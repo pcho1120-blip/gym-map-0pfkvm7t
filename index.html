@@ -2,7 +2,11 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<!-- 글꼴: Pretendard (SIL OFL). 화면에 쓰인 글자만 나눠 받아 가볍다 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <title>짐로그 · 서울 헬스장 영업 지도</title>
 <!-- 로고·아이콘: logo/ 폴더 원본에서 만든 것. 주소가 하위 경로라 상대 경로로 둔다 -->
 <link rel="icon" href="favicon.ico" sizes="48x48">
@@ -17,11 +21,13 @@
   /* 당근 느낌: 흰 바탕, 얇은 구분선, 주황 포인트 하나 */
   [hidden] { display: none !important; }
   :root { --fg: #212124; --sub: #6b6f78; --line: #eaebee; --soft: #f7f8fa; --brand: #c2510a; --err: #d0281b; }
-  html, body { margin: 0; height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
+  html, body { margin: 0; height: 100%; font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; }
   body { display: flex; flex-direction: column; color: var(--fg); -webkit-tap-highlight-color: transparent; }
   ::selection { background: #ffe2cc; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  header { background: #fff; border-bottom: 1px solid var(--line); padding: 6px 14px 10px; position: relative; z-index: 1002; }
+  /* 홈 화면 앱으로 열면 화면 끝까지 쓰므로 아이폰 상태 표시줄·노치·홈 막대만큼 비운다 */
+  header { background: #fff; border-bottom: 1px solid var(--line); padding: max(6px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left)); position: relative; z-index: 1002; }
+  #sheet { padding-bottom: env(safe-area-inset-bottom); }
   .bar { display: flex; align-items: center; gap: 10px; }
   /* 윗줄: 짐로그·개수·버튼 / 아랫줄: 구 선택 + 등급 칩 (휴대폰 폭에 한 줄로는 다 안 들어감) */
   .row2 { display: flex; align-items: center; gap: 6px; }
@@ -35,6 +41,10 @@
   .chip { flex: none; min-height: 36px; padding: 0 14px; border-radius: 18px; border: 1px solid #dcdee3; background: #fff; color: #4d5159; font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
   .chip[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: #fff; }
   .btn { font-family: inherit; font-size: 15px; font-weight: 600; padding: 0 14px; border: 1px solid #dcdee3; border-radius: 8px; background: #fff; color: var(--fg); cursor: pointer; min-height: 44px; white-space: nowrap; }
+  .btn, .locbtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  /* 선 아이콘 (Lucide 모양을 따름, ISC 라이선스) */
+  .ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .btn.sm .ic { width: 16px; height: 16px; }
   .btn.sm { min-height: 36px; font-size: 13px; padding: 0 10px; }
   .btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
   #crmBtn.on { border-color: var(--fg); }
@@ -69,7 +79,11 @@
   #nearList { list-style: none; margin: 0; padding: 0; }
   .item { display: flex; gap: 12px; align-items: center; width: 100%; padding: 12px 16px; border: 0; border-top: 1px solid var(--line); background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; box-sizing: border-box; }
   .item.sel { background: #fff5ef; cursor: default; align-items: flex-start; border-radius: 16px 16px 0 0; border-top: 0; }
-  .thumb { flex: none; width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; font-size: 18px; font-weight: 800; }
+  .thumb { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 17px; font-weight: 800; }
+  .thumb.wide { font-size: 13px; letter-spacing: -0.02em; }
+  .tag { display: inline-block; padding: 3px 8px; border-radius: 999px; background: var(--soft); color: var(--sub); font-size: 12px; font-weight: 600; }
+  .tag.hot { background: #fdeee4; color: #b24a09; }
+  .tag.rej { background: #fdecea; color: var(--err); }
   .body { flex: 1; min-width: 0; }
   .t1 { font-size: 16px; font-weight: 600; line-height: 1.35; }
   .t2 { font-size: 13px; color: var(--sub); margin-top: 2px; line-height: 1.4; }
@@ -77,7 +91,9 @@
   .item.sel { flex-wrap: wrap; }
   .acts { display: flex; gap: 6px; flex-basis: 100%; }
   .acts > * { flex: 1; justify-content: center; padding: 0 6px; }
-  .acts .btn { min-height: 40px; font-size: 14px; }
+  .acts .btn { min-height: 40px; font-size: 13.5px; gap: 4px; padding: 0 4px; }
+  .acts .nophone { white-space: nowrap; justify-content: center; }
+  .acts > * { flex: 1 1 auto; }  /* 아이콘이 붙어 글자 길이가 달라서 같은 폭 대신 내용만큼 나눈다 */
   .nophone { display: inline-flex; align-items: center; min-height: 40px; padding: 0 10px; font-size: 13px; color: var(--sub); border: 1px dashed #dcdee3; border-radius: 8px; }
   .x { flex: none; width: 44px; height: 44px; margin: -10px -12px 0 0; border: 0; background: none; font-size: 22px; color: var(--sub); cursor: pointer; }
   /* 오늘 동선 */
@@ -256,6 +272,18 @@ nm.Event.addListener(map, 'click', e => {
 const sel = document.getElementById('gu');
 [...new Set(gyms.map(g => g.gu))].sort().forEach(gu => sel.add(new Option(gu, gu)));
 
+const ICONS = {
+  plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  locate: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+  nav: '<path d="M3 11l19-9-9 19-2-8-8-2z"/>',
+  phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
+  pen: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+  route: '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+};
+const ic = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+document.getElementById('newBtn').insertAdjacentHTML('afterbegin', ic('plus'));
+document.getElementById('crmBtn').insertAdjacentHTML('afterbegin', ic('link'));
 const COLORS = { 'A': '#c2510a', 'B': '#3d4148', 'B추정': '#7c5ce0', 'C': '#0e9f92', '확인필요': '#e5b100', '제외': '#b0b3ba' };
 const DESC = {
   'A': '100평 이상. 이용자가 많아 하루 30잔(월 약 148만 원)을 노려볼 만한 곳',
@@ -271,7 +299,10 @@ const ON = ['A', 'B', 'B추정', '확인필요'];
 const BADGE = { 'A': 'A', 'B': 'B', 'B추정': 'B?', 'C': 'C', '확인필요': '?', '제외': '×' };
 const ink = k => k === '확인필요' || k === '제외' ? '#212124' : '#fff';
 const badge = k => `<span class="badge" style="background:${COLORS[k]};color:${ink(k)}">${BADGE[k]}</span>`;
-const thumb = k => `<span class="thumb" style="background:${COLORS[k]};color:${ink(k)}">${BADGE[k]}</span>`;
+// 목록 칸: 진한 색 덩어리 대신 옅은 바탕 + 진한 글자 (지도 점 색은 그대로)
+const TINT = { 'A': ['#fdeee4', '#b24a09'], 'B': ['#ececee', '#3d4148'], 'B추정': ['#efeafd', '#6545c9'], 'C': ['#e2f5f3', '#0b7d73'], '확인필요': ['#fbf1cc', '#7a5d00'], '제외': ['#f0f1f3', '#6b6f78'] };
+const THUMB = { ...BADGE, 'B추정': 'B?', '확인필요': '확인', '제외': '제외' };
+const thumb = k => `<span class="thumb${THUMB[k].length > 1 ? ' wide' : ''}" style="background:${TINT[k][0]};color:${TINT[k][1]}">${THUMB[k]}</span>`;
 const box = document.getElementById('grades');
 Object.keys(COLORS).forEach(k => box.insertAdjacentHTML('beforeend',
   `<label class="grade"><input type="checkbox" value="${k}" ${ON.includes(k) ? 'checked' : ''}>${badge(k)}<span><b>${k}</b> ${gyms.filter(g => g.grade === k).length.toLocaleString()}곳<small>${DESC[k]}</small></span></label>`));
@@ -281,12 +312,13 @@ let myPos = null, watchId = null;
 const meAcc = new nm.Circle({ map: null, center: LL(0, 0), radius: 1, strokeColor: '#2b7bea', strokeWeight: 1, fillColor: '#2b7bea', fillOpacity: 0.08, clickable: false });
 const meDot = new nm.Marker({ position: LL(0, 0), clickable: false, icon: { content: '<span class="medot"></span>', anchor: new nm.Point(11, 11) } });
 const locBtn = document.querySelector('.locbtn');
+locBtn.innerHTML = ic('locate') + '내 위치';
 locBtn.onclick = () => locate();
 // 켜져 있을 때(또는 찾는 중) 다시 누르면 끈다
 function locate() {
   if (watchId !== null) return stopLoc();
   if (!navigator.geolocation) return onLocError();
-  locBtn.textContent = '찾는 중…';
+  locBtn.innerHTML = ic('locate') + '찾는 중…';
   watchId = navigator.geolocation.watchPosition(onLoc, onLocError, { enableHighAccuracy: true });
 }
 function onLoc(pos) {
@@ -294,7 +326,7 @@ function onLoc(pos) {
   myPos = LL(pos.coords.latitude, pos.coords.longitude);
   meAcc.setCenter(myPos); meAcc.setRadius(acc); meAcc.setMap(map);
   meDot.setPosition(myPos); meDot.setMap(map); meDot.setTitle(`내 위치 (오차 약 ${Math.round(acc)}m)`);
-  locBtn.textContent = '위치 끄기'; locBtn.classList.add('on');
+  locBtn.innerHTML = ic('locate') + '위치 끄기'; locBtn.classList.add('on');
   if (first) view(myPos, 16);
   if (first && route.order.length) planRoute();  // 출발점(내 위치)을 넣어 순서를 다시 짠다
   updateNear();
@@ -303,7 +335,7 @@ function onLoc(pos) {
 function onLocError() {
   if (watchId !== null) navigator.geolocation.clearWatch(watchId);
   watchId = null;
-  locBtn.textContent = '내 위치'; locBtn.classList.remove('on');
+  locBtn.innerHTML = ic('locate') + '내 위치'; locBtn.classList.remove('on');
   $('nearList').hidden = true;
   $('nearToggle').innerHTML = '위치를 못 가져왔어요 <span>위치 권한 허용 후 다시 누르기</span>';
 }
@@ -311,7 +343,7 @@ function stopLoc() {
   navigator.geolocation.clearWatch(watchId);
   watchId = myPos = null;
   meAcc.setMap(null); meDot.setMap(null);
-  locBtn.textContent = '내 위치'; locBtn.classList.remove('on');
+  locBtn.innerHTML = ic('locate') + '내 위치'; locBtn.classList.remove('on');
   toggleNear(false);
   if (route.order.length) planRoute();  // 출발점 없이 다시 짠다
   if (selected) renderSel();
@@ -350,9 +382,11 @@ const NEAR_GRADES = ['A', '확인필요'];
 const meters = d => d < 1000 ? Math.round(d) + 'm' : (d / 1000).toFixed(1) + 'km';
 // "…마른내로 28 (초동)" → "초동", 괄호가 없으면 구 다음 단어
 const dong = g => (/\(([^,)]+)[^)]*\)\s*$/.exec(g.addr) || [])[1] || g.addr.split(' ')[2] || '';
-const sub = g => [dong(g), myPos && g.lat ? meters(dist(myPos, [g.lat, g.lng])) : '', pyeong(g.area),
+// 비어 있는 정보(면적 미등록, CRM 없음)는 목록마다 반복되면 지저분해서 아예 빼고, 있는 것만 보여 준다
+const sub = g => [dong(g), myPos && g.lat ? meters(dist(myPos, [g.lat, g.lng])) : '', g.area ? pyeong(g.area) : '',
   g.h24 ? '24시' : '', g.new ? '신규' : ''].filter(Boolean).join(' · ');
-const crmLabel = g => g.crm ? esc(g.crm.stage || 'CRM') : 'CRM 없음';
+const HOT = ['관심', '미팅', '시음', '계약'];
+const crmLabel = g => !g.crm ? '' : `<span class="tag${HOT.includes(g.crm.stage) ? ' hot' : g.crm.stage === '거절' ? ' rej' : ''}">${esc(g.crm.stage || 'CRM')}</span>`;
 
 let lastNear = [];
 function updateNear() {
@@ -365,7 +399,7 @@ function updateNear() {
     .map(g => [dist(myPos, [g.lat, g.lng]), g]).sort((a, b) => a[0] - b[0]).slice(0, 10);
   $('nearToggle').innerHTML = !shown.some(g => NEAR_GRADES.includes(g.grade)) ? '가까운 미방문 <span>필터에서 A등급·확인필요를 켜 주세요</span>'
     : `가까운 미방문 A·확인필요 ${near.length}곳 <span>${open ? '접기' : '펼치기'}</span>`;
-  $('nearList').innerHTML = (near.length ? `<li class="auto"><button type="button" class="btn" data-auto>가까운 ${Math.min(MAX_STOPS, near.length)}곳으로 오늘 동선 짜기</button></li>` : '') + near.map(([, g]) =>
+  $('nearList').innerHTML = (near.length ? `<li class="auto"><button type="button" class="btn" data-auto>${ic('route')}가까운 ${Math.min(MAX_STOPS, near.length)}곳으로 오늘 동선 짜기</button></li>` : '') + near.map(([, g]) =>
     `<li><button type="button" class="item" data-go="${esc(g.uid)}">${thumb(g.grade)}<span class="body"><span class="t1">${esc(g.name)}</span>` +
     `<span class="t2" style="display:block">${esc(sub(g))}</span></span><span class="r">${crmLabel(g)}</span></button></li>`).join('');
 }
@@ -396,10 +430,10 @@ function renderSel() {
     `<div class="t1">${esc(g.name)}</div><div class="t2">${esc(g.grade)}등급 · ${esc(sub(g))}</div><div class="t2">${esc(g.addr)}</div>` +
     (g.crm ? `<div class="t2">CRM ${esc(g.crm.name)} · ${esc(g.crm.stage || '-')}${g.crm.visited ? ' · <b style="color:var(--brand)">최근 방문 ' + esc(g.crm.visited) + '</b>' : ''}</div>` : '') +
     `</div><button type="button" class="x" data-unsel aria-label="닫기">×</button>` +
-    `<div class="acts"><button type="button" class="btn primary" data-walk="${u}">도보 길찾기</button>` +
-    (g.tel ? `<button type="button" class="btn" data-tel="${u}">전화</button>` : '<span class="nophone">번호 없음</span>') +
-    `<button type="button" class="btn" data-id="${u}">방문 기록</button>` +
-    `<button type="button" class="btn" data-add="${u}">${route.order.includes(g.uid) ? '동선 빼기' : '동선 담기'}</button></div></div>`;
+    `<div class="acts"><button type="button" class="btn primary" data-walk="${u}">${ic('nav')}도보 길찾기</button>` +
+    (g.tel ? `<button type="button" class="btn" data-tel="${u}">${ic('phone')}전화</button>` : '<span class="nophone">번호 없음</span>') +
+    `<button type="button" class="btn" data-id="${u}">${ic('pen')}방문 기록</button>` +
+    `<button type="button" class="btn" data-add="${u}">${route.order.includes(g.uid) ? ic('minus') + '동선 빼기' : ic('plus') + '동선 담기'}</button></div></div>`;
   $('selCard').hidden = false;
 }
 
@@ -476,7 +510,7 @@ function renderRoute() {
       (stPick ? `<li class="stpick"><div class="chips"><button type="button" class="chip" data-st="" aria-pressed="${!route.end}">자동 (가장 가까운 역)</button>` +
         nearSts(plan.order.at(-1), 6).map(([d, s]) => `<button type="button" class="chip" data-st="${esc(s[0])}" aria-pressed="${route.end === s[0]}">${esc(stName(s))} ${meters(d)}</button>`).join('') +
         `</div><input id="stSearch" list="stList" placeholder="다른 역은 이름으로 찾기 (예: 선릉)" aria-label="도착역 이름"></li>` : '') : '') +
-    `</ol><div class="acts"><button type="button" class="btn primary" data-route>네이버로 길찾기</button><button type="button" class="btn" data-clear>비우기</button></div>`;
+    `</ol><div class="acts"><button type="button" class="btn primary" data-route>${ic('nav')}네이버로 길찾기</button><button type="button" class="btn" data-clear>비우기</button></div>`;
 }
 function toggleStop(g) {
   if (route.order.includes(g.uid)) { route.order = route.order.filter(u => u !== g.uid); route.done = route.done.filter(u => u !== g.uid); }
@@ -537,12 +571,12 @@ async function loadCrm() {
     const matched = gyms.filter(g => g.crm).length;
     $('crmNames').innerHTML = crm.gyms.map(c => `<option value="${esc(c.name)}">`).join('');
     $('crmStatus').textContent = `CRM 연결됨 · 지도와 맞춘 곳 ${matched}곳 · 그중 컨택 기록 있는 ${gyms.filter(g => g.crm?.last).length}곳 (검은 테두리)`;
-    $('crmBtn').textContent = 'CRM ✓'; $('crmBtn').className = 'btn on';
+    $('crmBtn').innerHTML = ic('link') + 'CRM ✓'; $('crmBtn').className = 'btn sm on';
     show(sel.value, false);
   } catch (e) {
     crm = null;
     $('crmStatus').textContent = 'CRM 연결 안 됨: ' + e.message;
-    $('crmBtn').textContent = 'CRM 오류'; $('crmBtn').className = 'btn err';
+    $('crmBtn').innerHTML = ic('link') + 'CRM 오류'; $('crmBtn').className = 'btn sm err';
   }
   $('crmBtn').title = $('crmStatus').textContent;
 }
