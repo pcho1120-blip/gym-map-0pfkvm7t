@@ -26,11 +26,11 @@
   ::selection { background: #ffe2cc; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   /* 홈 화면 앱으로 열면 화면 끝까지 쓰므로 아이폰 상태 표시줄·노치·홈 막대만큼 비운다 */
-  header { background: #fff; border-bottom: 1px solid var(--line); padding: max(6px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left)); position: relative; z-index: 1002; }
+  header { background: #fff; border-bottom: 1px solid var(--line); padding: max(6px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left)); position: relative; z-index: 1002; }
   #sheet { padding-bottom: env(safe-area-inset-bottom); }
   .bar { display: flex; align-items: center; gap: 10px; }
   /* 윗줄: 짐로그·개수·버튼 / 아랫줄: 구 선택 + 등급 칩 (휴대폰 폭에 한 줄로는 다 안 들어감) */
-  .row2 { display: flex; align-items: center; gap: 6px; }
+  .row2 { display: flex; align-items: center; gap: 6px; margin-top: 8px; }  /* 윗줄 버튼 테두리와 칩 테두리가 맞닿지 않게 */
   .row2 #gu { flex: none; font-size: 17px; min-height: 44px; }
   .row2 .chips { flex: 1; min-width: 0; }
   .brand { display: flex; align-items: center; gap: 3px; flex: none; margin: 0; font-size: 16px; font-weight: 800; color: var(--brand); letter-spacing: -0.02em; }
@@ -833,9 +833,9 @@ function addToday(name, type, date) {
 }
 function renderToday() {
   const t = todayLog(), done = route.done.length, all = route.order.length;
-  const parts = [t.visits.length && `방문 <b>${t.visits.length}</b>곳`, t.calls && `연락 <b>${t.calls}</b>건`, all && `동선 <b>${done}/${all}</b> 완료`].filter(Boolean);
-  $('today').hidden = !parts.length;
-  $('today').innerHTML = parts.length ? '오늘 ' + parts.join(' · ') : '';
+  const parts = [`방문 <b>${t.visits.length}</b>곳`, t.calls && `연락 <b>${t.calls}</b>건`, all && `동선 <b>${done}/${all}</b> 완료`].filter(Boolean);
+  $('today').hidden = false;  // 0곳이어도 늘 보여 줘야 어디 있는지 안다
+  $('today').innerHTML = '오늘 ' + parts.join(' · ');
 }show('');
 try { const r = JSON.parse(store.get('route') || 'null'); if (r) route = { order: r.order.filter(u => byUid.has(u)), done: r.done.filter(u => byUid.has(u)), end: r.end || '' }; } catch {}
 planRoute();
