@@ -152,8 +152,9 @@
   #histList .t2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   /* 움직임: 누르면 살짝 눌리고, 알림·카드는 짧게 떠오른다. 동작 줄이기 설정이면 흐려지기만 */
   :root { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); }
-  .btn, .chip, .locbtn, .x { transition: transform 160ms var(--ease-out); }
-  .btn:active, .chip:active, .locbtn:active, .x:active { transform: scale(0.97); }
+  .btn, .chip, .locbtn, .x { transition: transform 160ms var(--ease-out), filter 160ms var(--ease-out); }
+  .btn:active, .chip:active, .locbtn:active, .x:active { transform: scale(0.95); filter: brightness(0.92); transition-duration: 60ms; }
+  .btn:disabled { opacity: .6; cursor: progress; }
   .item { transition: background-color 160ms ease; }
   button.item:active:not(:disabled) { background: var(--soft); }
   #toast { transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); }
@@ -162,7 +163,7 @@
   @starting-style { #toast { opacity: 0; transform: translate(-50%, -8px); } #selCard { opacity: 0; transform: translateY(8px); } }
   #today b { display: inline-block; }
   @media (prefers-reduced-motion: reduce) {
-    .btn:active, .chip:active, .locbtn:active, .x:active { transform: none; }
+    .btn:active, .chip:active, .locbtn:active, .x:active { transform: none; }  /* 어두워지는 반응은 남긴다 */
     #toast.out { transform: translateX(-50%); }
     @starting-style { #toast { transform: translateX(-50%); } #selCard { transform: none; } }
   }
@@ -799,7 +800,8 @@ $('logForm').addEventListener('submit', async e => {
     return;
   }
   if (inCrm || editRow) $('fAdd').checked = false;
-  $('logSave').disabled = true; msg.className = 'msg'; msg.textContent = '저장 중…';
+  const label = $('logSave').textContent;
+  $('logSave').disabled = true; $('logSave').textContent = '저장 중…'; msg.className = 'msg'; msg.textContent = 'CRM에 보내는 중… 몇 초 걸릴 수 있어요';
   try {
     const r = await callCrm({ action: editRow ? 'update' : 'log', row: editRow, crmName: $('fName').value.trim(), addNew: $('fAdd').checked,
       gym: g ? { id: g.id, name: g.name, gu: g.gu, addr: g.addr, area: g.area, grade: g.grade, since: g.since }
@@ -816,9 +818,11 @@ $('logForm').addEventListener('submit', async e => {
   } catch (err) {
     msg.className = 'msg err'; msg.textContent = '저장 실패: ' + err.message;
   } finally {
-    $('logSave').disabled = false;
+    $('logSave').disabled = false; $('logSave').textContent = label;
   }
 });
+// iOS 사파리는 터치 리스너가 있어야 :active(눌림 모양)가 보인다
+document.addEventListener('touchstart', () => {}, { passive: true });
 if (store.get('crmUrl')) loadCrm();
 sel.addEventListener('change', () => show(sel.value));
 // 등급·가점을 바꿔도 보던 위치는 그대로 둔다 (지도 이동은 구를 바꿀 때만)
