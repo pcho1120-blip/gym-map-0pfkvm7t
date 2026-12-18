@@ -49,15 +49,28 @@
   #count { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.92); box-shadow: 0 1px 4px rgba(0,0,0,.12); font-size: 13px; font-weight: 600; color: var(--fg); font-variant-numeric: tabular-nums; }
   #count:empty { display: none; }
   /* 멀리서 볼 때 구 동그라미, 역세권 이름표 (가운데 기준으로 그린다) */
-  .bub, .stb { position: absolute; transform: translate(-50%, -50%); cursor: pointer; text-align: center; line-height: 1.1; }
-  .bub { display: grid; place-items: center; border-radius: 50%; background: rgba(194,81,10,.9); color: #fff; box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0,0,0,.25); }
-  .bub b { display: block; font-size: 15px; font-weight: 800; } .bub small { display: block; font-size: 10px; font-weight: 600; }
-  .stb { padding: 3px 8px; border: 2px solid var(--brand); border-radius: 12px; background: #fff; color: var(--fg); font-size: 11px; font-weight: 600; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
-  .stb b { display: block; font-size: 14px; font-weight: 800; color: var(--brand); }
+  /* 지도 보기 전환 [구별 | 역세권] */
+  .seg { flex: none; display: inline-flex; padding: 3px; border: 1px solid #dcdee3; border-radius: 22px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  .seg button { min-height: 38px; padding: 0 12px; border: 0; border-radius: 19px; background: none; font-family: inherit; font-size: 14px; font-weight: 600; color: #4d5159; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--fg); color: #fff; }
+  /* 구 동그라미: 숫자는 안, 구 이름은 아래 / 역 말풍선: 꼬리 끝이 역 위치 */
+  .nb, .np { position: absolute; cursor: pointer; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .nb { transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; }
+  .nb i { display: grid; place-items: center; box-sizing: border-box; border: 2px solid var(--brand); border-radius: 50%; background: #fdeee4; color: #8f3b06; font-style: normal; font-weight: 800; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+  .nb.top i { border-color: #fff; background: var(--brand); color: #fff; box-shadow: 0 0 0 1px var(--brand), 0 2px 5px rgba(0,0,0,.25); }
+  .nb span { margin-top: 2px; padding: 0 4px; border-radius: 4px; background: rgba(255,255,255,.85); font-size: 11px; font-weight: 700; color: var(--fg); white-space: nowrap; }
+  .nb.nn span { visibility: hidden; }
+  .np { transform: translate(-50%, calc(-100% - 7px)); display: flex; align-items: center; gap: 5px; padding: 3px 9px 3px 3px; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2), 0 3px 8px rgba(0,0,0,.14); font-size: 13px; font-weight: 600; color: var(--fg); white-space: nowrap; }
+  .np::after { content: ''; position: absolute; left: 50%; bottom: -6px; margin-left: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: #fff; }
+  .np b { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 4px; box-sizing: border-box; border-radius: 11px; background: var(--brand); color: #fff; font-weight: 800; }
+  .np.on { background: var(--brand); color: #fff; } .np.on::after { border-top-color: var(--brand); } .np.on b { background: #fff; color: var(--brand); }
   #stTop { padding: 4px 16px 12px; }
   #stTop .head { margin: 0 0 8px; font-size: 15px; font-weight: 700; }
   #stTop .head small { font-size: 13px; font-weight: 500; color: var(--sub); margin-left: 4px; }
   #stTop .chip b { color: var(--brand); margin-left: 4px; }
+  #stTop .chip[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: #fff; } #stTop .chip[aria-pressed="true"] b { color: #ffb27a; }
+  #stTop h3 { margin: 0; font-size: 18px; } #stTop p.sub { margin: 4px 0 10px; color: var(--sub); font-size: 14px; }
+  #stTop .acts .btn { min-height: 48px; }
   #today { margin: 0; padding: 2px 16px 10px; font-size: 14px; color: var(--sub); }
   #today b { color: var(--brand); font-variant-numeric: tabular-nums; }
   .chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
@@ -201,7 +214,7 @@
 </header>
 <main id="wrap">
   <div id="map"></div>
-  <div class="mapbar"><button type="button" class="locbtn">내 위치</button><button type="button" class="locbtn" id="stBtn" aria-pressed="false">역세권</button><span id="count"></span></div>
+  <div class="mapbar"><button type="button" class="locbtn">내 위치</button><div class="seg" id="viewSeg" role="group" aria-label="지도 보기"><button type="button" data-v="gu" aria-pressed="true">구별</button><button type="button" data-v="st" aria-pressed="false">역세권</button></div><span id="count"></span></div>
   <section id="panel" hidden>
     <fieldset id="grades"><legend>자판기 도입 등급</legend></fieldset>
     <label class="grade"><input type="checkbox" id="bonus"><span><b>가점 있는 곳만</b><small>상호에 24시 포함 · 최근 1년 내 인허가(신규 오픈)</small></span></label>
@@ -433,43 +446,79 @@ function show(gu, fit = true) {
 const unvisited = g => !g.crm || (!g.crm.visited && g.crm.stage !== '거절');
 const ST_R = 500;  // 역세권 반경(m). 걸어서 6~7분
 const inSt = (s, g) => Math.hypot((g.lng - s[2]) * 88800, (g.lat - s[1]) * 111000) <= ST_R;  // 서울 위도에서 경도 1도 ≈ 88.8km
-let aggMarks = [], stOn = false, stCircle = null;
+let aggMarks = [], stOn = false, stCircle = null, selSt = null, saved = null, aggZoom = null;
 const label = (lat, lng, content, onClick) => { const m = html(content, 0, onClick); m.setPosition(LL(lat, lng)); m.setZIndex(500); aggMarks.push(m); };
+const hit = (a, b) => a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b.y1;
+const short = s => stName(s).replace(/역$/, '');
+const insideSt = (i, todo) => todo.filter(g => inSt(STATIONS[i], g));
 function renderAgg() {
   off(aggMarks);
-  const far = isFar(), todo = shown.filter(unvisited);
+  aggZoom = map.getZoom();
+  const far = isFar(), todo = shown.filter(unvisited), pr = map.getProjection();
   if (stOn) {
-    const list = STATIONS.map((s, i) => [i, todo.filter(g => inSt(s, g)).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
-    (far ? list.slice(0, 10) : list.filter(x => x[1] >= 3)).forEach(([i, n]) =>
-      label(STATIONS[i][1], STATIONS[i][2], `<span class="stb"><b>${n}</b>${esc(stName(STATIONS[i]))}</span>`, () => goStation(i)));
-    $('stTop').innerHTML = `<p class="head">역 500m 안 미방문 TOP 10<small>누르면 그 역으로</small></p><div class="chips">` +
-      list.slice(0, 10).map(([i, n], k) => `<button type="button" class="chip" data-st="${i}">${k + 1}. ${esc(stName(STATIONS[i]))}<b>${n}</b></button>`).join('') + '</div>';
+    const list = STATIONS.map((s, i) => [i, insideSt(i, todo).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]), kept = [];
+    list.filter(x => x[1] >= (far ? 8 : 3) || x[0] === selSt).sort((a, b) => (b[0] === selSt) - (a[0] === selSt)).forEach(([i, n]) => {
+      const s = STATIONS[i], p = pr.fromCoordToOffset(LL(s[1], s[2])), w = 38 + short(s).length * 13, r = { x1: p.x - w / 2, x2: p.x + w / 2, y1: p.y - 36, y2: p.y };
+      if (kept.some(k => hit(r, k))) return;  // 겹치면 숫자가 큰 역만 남긴다 (확대하면 다시 보인다)
+      kept.push(r);
+      label(s[1], s[2], `<span class="np${i === selSt ? ' on' : ''}"><b>${n}</b>${esc(short(s))}</span>`, () => goStation(i));
+    });
+    if (selSt === null) {
+      $('stTop').innerHTML = `<p class="head">역 500m 안 미방문 TOP 10<small>누르면 그 역으로</small></p><div class="chips">` +
+        list.slice(0, 10).map(([i, n], k) => `<button type="button" class="chip" data-stn="${i}">${k + 1}. ${esc(stName(STATIONS[i]))}<b>${n}</b></button>`).join('') + '</div>';
+    } else {
+      const g = insideSt(selSt, todo), cnt = k => g.filter(x => x.grade === k || (k === 'B' && x.grade === 'B추정')).length;
+      $('stTop').innerHTML = `<h3>${esc(stName(STATIONS[selSt]))} 500m 안</h3><p class="sub">미방문 <b style="color:var(--brand)">${g.length}곳</b> · A ${cnt('A')} · B ${cnt('B')}</p>` +
+        `<div class="acts"><button type="button" class="btn primary" data-stroute${g.length ? '' : ' disabled'}>${ic('route')}이 안에서 동선 짜기</button><button type="button" class="btn" data-stback>← 역 목록</button></div>`;
+    }
     return;
   }
   if (!far || sel.value) return;
   const by = {};
   shown.forEach(g => (by[g.gu] = by[g.gu] || []).push(g));
-  const max = Math.max(1, ...Object.values(by).map(l => l.filter(unvisited).length)), k = map.getZoom() < 11 ? 0.6 : 1;
-  Object.entries(by).forEach(([gu, l]) => {
-    const n = l.filter(unvisited).length, d = Math.round((34 + 30 * Math.sqrt(n / max)) * k);
-    label(l.reduce((a, g) => a + g.lat, 0) / l.length, l.reduce((a, g) => a + g.lng, 0) / l.length,
-      `<span class="bub" style="width:${d}px;height:${d}px"><span><b>${n}</b><small>${esc(gu.replace(/구$/, ''))}</small></span></span>`, () => { sel.value = gu; show(gu); });
+  const rows = Object.entries(by).map(([gu, l]) => ({ gu, n: l.filter(unvisited).length, lat: l.reduce((a, g) => a + g.lat, 0) / l.length, lng: l.reduce((a, g) => a + g.lng, 0) / l.length }));
+  const max = Math.max(1, ...rows.map(r => r.n)), top = rows.map(r => r.n).sort((a, b) => b - a)[Math.min(4, rows.length - 1)], z10 = map.getZoom() < 11;
+  rows.forEach(r => { const t = Math.sqrt(r.n / max); r.d = Math.round(z10 ? 22 + 14 * t : 28 + 24 * t); r.fs = Math.round(z10 ? 11 + 3 * t : 13 + 6 * t); r.p = pr.fromCoordToOffset(LL(r.lat, r.lng)); });
+  // 붙어 있는 구는 이름표끼리 겹치므로 숫자가 큰 구 이름만 남긴다 (동그라미는 다 그린다)
+  const names = [];
+  [...rows].sort((a, b) => b.n - a.n).forEach(r => {
+    const w = r.gu.length * 12, nb = { x1: r.p.x - w / 2, x2: r.p.x + w / 2, y1: r.p.y + r.d / 2, y2: r.p.y + r.d / 2 + 16 };
+    r.nn = names.some(b => hit(nb, b));
+    if (!r.nn) names.push(nb);
   });
+  rows.forEach(r => label(r.lat, r.lng, `<span class="nb${r.n >= top && r.n ? ' top' : ''}${r.nn ? ' nn' : ''}"><i style="width:${r.d}px;height:${r.d}px;font-size:${r.fs}px">${r.n}</i><span>${esc(r.gu.replace(/구$/, ''))}</span></span>`, () => { sel.value = r.gu; show(r.gu); }));
 }
 function goStation(i) {
   const s = STATIONS[i];
+  selSt = i;
   if (stCircle) stCircle.setMap(null);
   stCircle = new nm.Circle({ map, center: LL(s[1], s[2]), radius: ST_R, strokeColor: '#c2510a', strokeWeight: 2, fillColor: '#c2510a', fillOpacity: 0.06, clickable: false });
   view([s[1], s[2]], 15);
+  renderAgg();
 }
-document.getElementById('stBtn').onclick = () => {  // $는 아래에서 정의돼 여기선 못 쓴다
-  stOn = !stOn;
-  $('stBtn').setAttribute('aria-pressed', stOn); $('stBtn').classList.toggle('on', stOn);
-  $('stTop').hidden = !stOn;
-  if (!stOn && stCircle) { stCircle.setMap(null); stCircle = null; }
+function setStMode(on) {
+  if (on === stOn) return;
+  if (on) saved = { c: map.getCenter(), z: map.getZoom(), gu: sel.value };  // 끄면 켜기 직전 화면으로 돌아간다
+  stOn = on; selSt = null;
+  document.querySelectorAll('#viewSeg button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === 'st') === on));
+  $('stTop').hidden = !on;
+  if (stCircle) { stCircle.setMap(null); stCircle = null; }
+  if (!on && saved) { sel.value = saved.gu; show(saved.gu, false); map.setCenter(saved.c); map.setZoom(saved.z); saved = null; return; }
   show(sel.value, false);
-};
-document.addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (b) goStation(+b.dataset.st); });
+}
+document.addEventListener('click', e => {
+  const v = e.target.closest('#viewSeg button'); if (v) setStMode(v.dataset.v === 'st');
+  const c = e.target.closest('[data-stn]'); if (c) goStation(+c.dataset.stn);
+  if (e.target.closest('[data-stback]')) { selSt = null; if (stCircle) { stCircle.setMap(null); stCircle = null; } map.setZoom(11); renderAgg(); }
+  if (e.target.closest('[data-stroute]') && (!route.order.length || confirm('지금 동선을 이 역 주변으로 바꿀까요?'))) {
+    // A등급 먼저, 같으면 역에서 가까운 순으로 최대 5곳, 도착은 이 역
+    const s = STATIONS[selSt], rank = g => (g.grade === 'A' ? 0 : 1) * 1e6 + Math.hypot((g.lng - s[2]) * 88800, (g.lat - s[1]) * 111000);
+    route = { order: insideSt(selSt, shown.filter(unvisited)).sort((a, b) => rank(a) - rank(b)).slice(0, MAX_STOPS).map(g => g.uid), done: [], end: s[0] };
+    routeOpen = true; planRoute(); toast(`${stName(s)} 주변 ${route.order.length}곳으로 동선을 짰어요`);
+  }
+});
+// 확대 정도가 바뀌면 동그라미 크기·겹침을 다시 계산한다
+nm.Event.addListener(map, 'idle', () => { if (aggZoom !== null && map.getZoom() !== aggZoom && (stOn || isFar())) renderAgg(); });
 // 멀리/가까이 경계를 넘을 때만 다시 그린다
 nm.Event.addListener(map, 'zoom_changed', () => { if (drawnFar !== null && isFar() !== drawnFar) show(sel.value, false); });
 
