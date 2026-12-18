@@ -464,7 +464,7 @@ function renderAgg() {
       label(s[1], s[2], `<span class="np${i === selSt ? ' on' : ''}"><b>${n}</b>${esc(short(s))}</span>`, () => goStation(i));
     });
     if (selSt === null) {
-      $('stTop').innerHTML = `<p class="head">역 500m 안 미방문 TOP 10<small>누르면 그 역으로</small></p><div class="chips">` +
+      $('stTop').innerHTML = !list.length ? '<p class="head">역 500m 안 미방문<small>지금 필터에 맞는 곳이 없어요</small></p>' : `<p class="head">역 500m 안 미방문 TOP 10<small>누르면 그 역으로</small></p><div class="chips">` +
         list.slice(0, 10).map(([i, n], k) => `<button type="button" class="chip" data-stn="${i}">${k + 1}. ${esc(stName(STATIONS[i]))}<b>${n}</b></button>`).join('') + '</div>';
     } else {
       const g = insideSt(selSt, todo), cnt = k => g.filter(x => x.grade === k || (k === 'B' && x.grade === 'B추정')).length;
@@ -715,12 +715,15 @@ async function loadCrm() {
       const narrowed = list.length === 1 ? list : list.filter(g => where.includes(g.gu));
       return narrowed.length === 1 ? narrowed[0] : null;
     };
-    crm.gyms.forEach(c => {
-      const g = c.ids.map(i => pick(byId.get(i), c)).find(Boolean)
-        || [c.name, c.alt].map(n => n && pick(byName.get(norm(n)), c)).find(Boolean)
-        || pick(byAddr.get(addrKey(c.addr)), c);
-      if (g && !g.crm) g.crm = c;
-    });
+    // 관리번호로 맞는 곳을 먼저 다 정하고, 남은 CRM 행만 상호·주소로 맞춘다 (다른 행의 별칭이 먼저 가로채지 않게)
+    const done = new Set();
+    [c => c.ids.map(i => pick(byId.get(i), c)).find(Boolean),
+     c => [c.name, c.alt].map(n => n && pick(byName.get(norm(n)), c)).find(Boolean),
+     c => pick(byAddr.get(addrKey(c.addr)), c)].forEach(find => crm.gyms.forEach(c => {
+      if (done.has(c)) return;
+      const g = find(c);
+      if (g && !g.crm) { g.crm = c; done.add(c); }
+    }));
     const matched = gyms.filter(g => g.crm).length;
     $('crmNames').innerHTML = crm.gyms.map(c => `<option value="${esc(c.name)}">`).join('');
     $('crmStatus').textContent = `CRM 연결됨 · 지도와 맞춘 곳 ${matched}곳 · 그중 컨택 기록 있는 ${gyms.filter(g => g.crm?.last).length}곳 (검은 테두리)`;
