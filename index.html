@@ -868,16 +868,32 @@ sheetEl.addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.id) return;
   const dy = e.clientY - drag.y;
   if (!dragged && Math.abs(dy) < 8) return;
-  if (!dragged) { dragged = true; sheetEl.setPointerCapture(e.pointerId); sheetEl.style.transition = 'none'; }
-  // 아래로는 손가락을 따라 내려가고, 위로는 절반만 따라온다 (끌리는 느낌은 주되 창이 떨어져 보이지 않게)
-  sheetEl.style.transform = `translateY(${dy > 0 ? dy : Math.max(dy / 2, -48)}px)`;
+  if (!dragged) {
+    dragged = true; sheetEl.style.transition = 'none';
+    try { sheetEl.setPointerCapture(e.pointerId); } catch {}  // 이미 끝난 터치면 실패해도 끌기는 계속한다
+    // 위로 끌기 시작하면 목록을 미리 펼치고 그만큼 내려 둔다 → 창 전체가 손가락을 그대로 따라 올라온다
+    if (dy < 0 && $('nearList').hidden && myPos) {
+      const top0 = sheetEl.getBoundingClientRect().top;
+      setNear(true); sheetEl.scrollTop = 0;
+      drag.base = Math.max(0, top0 - sheetEl.getBoundingClientRect().top);
+    }
+  }
+  const base = drag.base || 0;
+  sheetEl.style.transform = `translateY(${base ? Math.max(0, base + dy) : dy > 0 ? dy : Math.max(dy / 2, -48)}px)`;
 });
 const dragEnd = e => {
   if (!drag || e.pointerId !== drag.id) return;
   const dy = e.clientY - drag.y, open = !$('nearList').hidden;
   const flick = Math.abs(dy) / (performance.now() - drag.t) > 0.11;  // 빠르게 튕기면 짧게 끌어도 인정
+  const base = drag.base || 0;
   drag = null;
-  sheetEl.style.transition = 'transform .2s ease-out'; sheetEl.style.transform = '';
+  sheetEl.style.transition = 'transform .25s cubic-bezier(0.32, 0.72, 0, 1)';
+  if (base) {  // 위로 끌며 이미 펼친 경우: 충분히 올렸으면 끝까지, 아니면 도로 내려가며 접는다
+    if (dy < -30 || (flick && dy < 0)) sheetEl.style.transform = '';
+    else { sheetEl.style.transform = `translateY(${base}px)`; setTimeout(() => { sheetEl.style.transition = 'none'; sheetEl.style.transform = ''; setNear(false); sheetEl.scrollTop = 0; }, 250); }
+    return;
+  }
+  sheetEl.style.transform = '';
   if (!dragged) return;
   if ((dy < -30 || (flick && dy < 0)) && !open) myPos ? toggleNear(true) : watchId === null && locate();
   if ((dy > 50 || (flick && dy > 0)) && open) { toggleNear(false); sheetEl.scrollTop = 0; }
