@@ -35,6 +35,7 @@
   .row2 .chips { flex: 1; min-width: 0; }
   .brand { display: flex; align-items: center; gap: 3px; flex: none; margin: 0; font-size: 16px; font-weight: 800; color: var(--brand); letter-spacing: -0.02em; }
   .brand svg { width: 24px; height: 24px; fill: var(--brand); }
+  #homeBtn { display: flex; align-items: center; gap: 3px; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; color: inherit; letter-spacing: inherit; cursor: pointer; }
   #gu { font-family: inherit; font-size: 19px; font-weight: 700; color: var(--fg); border: 0; background: none; min-height: 44px; padding: 0 2px; max-width: 55vw; cursor: pointer; }
   .search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border-radius: var(--r); background: var(--soft); color: var(--sub); box-sizing: border-box; }
   .search input { flex: 1; min-width: 0; border: 0; background: none; font-family: inherit; font-size: 16px; color: var(--fg); padding: 0; outline: none; }
@@ -195,7 +196,7 @@
 <body>
 <header>
   <div class="bar">
-    <h1 class="brand"><svg viewBox="0 0 256 256" aria-hidden="true"><g transform="translate(106 181)"><circle r="14"/><g transform="rotate(-135)"><rect y="-14" width="56" height="28"/><rect x="38" y="-44" width="28" height="88" rx="10"/><rect x="68" y="-28" width="16" height="56" rx="6"/></g><g transform="rotate(-45)"><rect y="-14" width="118" height="28"/><rect x="100" y="-44" width="28" height="88" rx="10"/><rect x="130" y="-28" width="16" height="56" rx="6"/></g></g></svg><span>짐로그</span></h1>
+    <h1 class="brand"><button type="button" id="homeBtn" aria-label="짐로그 처음 화면으로"><svg viewBox="0 0 256 256" aria-hidden="true"><g transform="translate(106 181)"><circle r="14"/><g transform="rotate(-135)"><rect y="-14" width="56" height="28"/><rect x="38" y="-44" width="28" height="88" rx="10"/><rect x="68" y="-28" width="16" height="56" rx="6"/></g><g transform="rotate(-45)"><rect y="-14" width="118" height="28"/><rect x="100" y="-44" width="28" height="88" rx="10"/><rect x="130" y="-28" width="16" height="56" rx="6"/></g></g></svg><span>짐로그</span></button></h1>
     <label class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="헬스장 검색" aria-label="헬스장 이름 검색" aria-controls="qList"></label>
     <button type="button" id="newBtn" class="btn sm icon" aria-label="직접 등록" title="직접 등록"></button>
     <button type="button" id="crmBtn" class="btn sm">CRM 연결</button>
@@ -975,6 +976,13 @@ function runSearch() {
   qList.hidden = false;
 }
 const endSearch = () => { qIn.value = ''; qList.hidden = true; qIn.blur(); };
+// 로고를 누르면 처음 화면: 서울 전체 · 구별 · 선택/검색/목록 닫기 (동선과 CRM 연결은 그대로 둔다)
+$('homeBtn').addEventListener('click', () => {
+  endSearch(); panel(false);
+  saved = null; setStMode(false);
+  selected = null; renderSel(); setNear(false); $('sheet').scrollTop = 0;
+  sel.value = ''; show('');
+});
 qIn.addEventListener('input', runSearch);
 qIn.addEventListener('focus', runSearch);
 qIn.addEventListener('keydown', e => {
